@@ -1043,6 +1043,8 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
 }
 .footer-copy { flex: 1 1 560px; min-width: 0; max-width: 89ch; }
 .footer-credit { flex: 0 0 auto; margin-left: auto; text-align: right; }
+.site-footer a { color: inherit; text-decoration: underline; }
+.site-footer a:hover { color: inherit; }
 .share-row {
   display: flex;
   align-items: center;
