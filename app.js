@@ -90,8 +90,28 @@
     </div>`;
   }
 
-  function factRow(label, value) {
-    return `<div class="fact"><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
+  function heroStat(label, value, note = '') {
+    return `<div class="hero-stat">
+      <strong>${esc(num(value))}</strong>
+      <span>${esc(label)}</span>
+      ${note ? `<small>${esc(note)}</small>` : ''}
+    </div>`;
+  }
+
+  function insightCard(href, label, value, note) {
+    return `<a class="insight-card" href="${esc(href)}">
+      <span class="insight-label">${esc(label)}</span>
+      <strong class="insight-value">${esc(value)}</strong>
+      <span class="insight-note">${esc(note)}</span>
+    </a>`;
+  }
+
+  function coverageStat(value, label, note) {
+    return `<div class="coverage-stat">
+      <strong>${esc(num(value))}</strong>
+      <span>${esc(label)}</span>
+      <small>${esc(note)}</small>
+    </div>`;
   }
 
   function badge(text, tone = 'info', title = '') {
@@ -439,51 +459,53 @@
   /* ---------- преглед ---------- */
 
   function renderOverview() {
+    const totalRecords = state.records.length;
     const noPlate = state.records.filter((rec) => !rec.isRealPlate).length;
-    const allVehicles = state.records.filter((rec) => rec.isAllVehicles).length;
+    const withPlate = totalRecords - noPlate;
     const withCars = state.institutions.filter((inst) => inst.cars.size > 0).length;
     const carsWithBrand = state.cars.filter((car) => car.brands.size > 0).length;
     const sharedCars = state.cars.filter((car) => car.shared).length;
     const unusedCars = state.cars.filter((car) => car.unused).length;
     const costCars = state.cars.filter((car) => car.hasCost).length;
     const largestFleet = state.institutions.find((inst) => inst.cars.size > 0);
-    const topUnregistered = [...state.institutions]
-      .filter((inst) => inst.unassigned.length)
-      .sort((a, b) => b.unassigned.length - a.unassigned.length)[0];
-    const topUnused = [...state.institutions]
-      .filter((inst) => inst.unusedCars.size)
-      .sort((a, b) => b.unusedCars.size - a.unusedCars.size)[0];
     const mostSharedCar = [...state.cars].sort((a, b) => b.names.size - a.names.size)[0];
     const topBrand = state.brands[0];
 
     document.getElementById('overview-kpis').innerHTML = [
-      kpi('Институции', state.institutions.length, `${withCars} со возила`),
-      kpi('Возила', state.cars.length, `${carsWithBrand} со евидентирана марка`),
-      kpi('Споделени возила', sharedCars, 'со повеќе од еден возач или институција'),
-      kpi('Возила со трошоци', costCars, 'имаат податок за гориво'),
-      kpi('Без табличка', noPlate, 'записи без регистарска табличка'),
-      kpi('Без возач', unusedCars, 'возила без евидентиран корисник'),
+      heroStat('Институции', state.institutions.length, `${withCars} со возила`),
+      heroStat('Возила', state.cars.length, `${carsWithBrand} со марка`),
+      heroStat('Записи', totalRecords, `${noPlate} без табличка`),
+      heroStat('Марки', state.brands.length, 'различни производители'),
     ].join('');
 
-    const answers = [];
+    const insights = [];
     if (largestFleet) {
-      answers.push(factRow('Најголем возен парк', `${instButton(largestFleet.name)} <span class="muted">(${countLabel(largestFleet.cars.size, 'возило', 'возила', 'возила')})</span>`));
-    }
-    if (topUnregistered) {
-      answers.push(factRow('Најмногу записи без табличка', `${instButton(topUnregistered.name)} <span class="muted">(${countLabel(topUnregistered.unassigned.length, 'запис', 'записи', 'записи')})</span>`));
-    }
-    if (topUnused) {
-      answers.push(factRow('Најмногу возила без возач', `${instButton(topUnused.name)} <span class="muted">(${countLabel(topUnused.unusedCars.size, 'возило', 'возила', 'возила')})</span>`));
+      insights.push(insightCard(
+        `#/institution/${encodeURIComponent(largestFleet.name)}`,
+        'Најголем возен парк',
+        largestFleet.name,
+        countLabel(largestFleet.cars.size, 'возило', 'возила', 'возила'),
+      ));
     }
     if (mostSharedCar) {
-      answers.push(factRow('Најсподелено возило', `${plateButton(mostSharedCar.plate)} <span class="muted">(${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')}, ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')})</span>`));
+      insights.push(insightCard(
+        `#/car/${encodeURIComponent(mostSharedCar.plate)}`,
+        'Најсподелено возило',
+        mostSharedCar.plate,
+        `${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
+      ));
     }
     if (topBrand) {
-      answers.push(factRow('Најчеста марка', `<a href="#/brands">${esc(topBrand.brand)}</a> <span class="muted">(${countLabel(topBrand.cars.size, 'возило', 'возила', 'возила')})</span>`));
+      insights.push(insightCard(
+        `#/search?q=${encodeURIComponent(topBrand.brand)}`,
+        'Најчеста марка',
+        topBrand.brand,
+        countLabel(topBrand.cars.size, 'возило', 'возила', 'возила'),
+      ));
     }
-    document.getElementById('key-answers').innerHTML = answers.join('');
+    document.getElementById('overview-insights').innerHTML = insights.join('');
 
-    const topInst = state.institutions.filter((inst) => inst.cars.size > 0).slice(0, 15);
+    const topInst = state.institutions.filter((inst) => inst.cars.size > 0).slice(0, 6);
     const maxCars = topInst.length ? topInst[0].cars.size : 1;
     document.getElementById('top-institutions').innerHTML = topInst.length
       ? topInst.map((inst) => {
@@ -496,46 +518,17 @@
       }).join('')
       : '<div class="empty">Нема возила поврзани со регистрација во податоците.</div>';
 
-    document.getElementById('overview-brands').innerHTML = brandBarsHtml(state.brands);
+    document.getElementById('overview-brands').innerHTML = brandBarsHtml(state.brands, 6);
 
-    const topShared = [...state.cars]
-      .sort((a, b) => b.names.size - a.names.size || b.records.length - a.records.length)
-      .slice(0, 8);
-
-    document.getElementById('top-shared').innerHTML = topShared.length
-      ? topShared.map((car) => {
-        const insts = [...car.institutions].slice(0, 2).join(' · ');
-        const brand = [...car.brands][0] || 'Марката не е евидентирана';
-        const model = [...car.models][0];
-        const year = [...car.years][0];
-        const vehicleLabel = `${brand}${model ? ` ${model}` : ''}${year ? ` (${year})` : ''}`;
-        return `<a class="mini-item" href="#/car/${encodeURIComponent(car.plate)}">
-          <span class="mini-main">
-            <strong>${esc(car.plate)}</strong>
-            <span class="muted">${esc(vehicleLabel)}${insts ? ` · ${esc(insts)}` : ''}</span>
-          </span>
-          <span class="mini-meta">${countLabel(car.names.size, 'возач', 'возачи', 'возачи')}<br>${countLabel(car.records.length, 'запис', 'записи', 'записи')}</span>
-        </a>`;
-      }).join('')
-      : '<div class="empty">Нема пронајдени возила.</div>';
-
-    const conflictCount = state.cars.filter((car) => car.brands.size > 1 || car.years.size > 1).length;
-    const crossCount = state.cars.filter((car) => car.institutions.size > 1).length;
-    const noPlatePct = Math.round((noPlate / state.records.length) * 100);
-    const mostShared = [...state.cars].sort((a, b) => b.names.size - a.names.size)[0];
-
-    const notes = [
-      `Возило се брои еднаш по единствена регистарска ознака во формат <code>XX-####-XX</code>. ${num(noPlate)} од ${num(state.records.length)} ${plural(state.records.length, 'запис', 'записи', 'записи')} (${noPlatePct}%) немаат регистрација и не се вклучени во бројот на возила.`,
-      `${countLabel(allVehicles, 'запис', 'записи', 'записи')} велат <em>сите возила</em>; тие остануваат записи на ниво на институција, а не конкретно возило.`,
-      `${countLabel(conflictCount, 'ознака', 'ознаки', 'ознаки')} се поврзани со повеќе марки или години. Проверете ги во делот „Квалитет на податоци“.`,
-      crossCount
-        ? `${countLabel(crossCount, 'ознака', 'ознаки', 'ознаки')} се појавуваат под повеќе институции.`
-        : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.',
-    ];
-    if (mostShared) {
-      notes.push(`Најсподелената ознака е <strong>${esc(mostShared.plate)}</strong> со ${countLabel(mostShared.names.size, 'кориснички запис', 'кориснички записи', 'кориснички записи')} и ${countLabel(mostShared.records.length, 'запис', 'записи', 'записи')}.`);
-    }
-    document.getElementById('overview-notes').innerHTML = `<ul>${notes.map((note) => `<li>${note}</li>`).join('')}</ul>`;
+    const registrationPct = totalRecords ? Math.round((withPlate / totalRecords) * 100) : 0;
+    const brandPct = state.cars.length ? Math.round((carsWithBrand / state.cars.length) * 100) : 0;
+    document.getElementById('overview-coverage').innerHTML = [
+      coverageStat(`${registrationPct}%`, 'записи со регистрација', `${num(withPlate)} од ${num(totalRecords)}`),
+      coverageStat(`${brandPct}%`, 'возила со марка', `${num(carsWithBrand)} од ${num(state.cars.length)}`),
+      coverageStat(sharedCars, 'споделени возила', 'со повеќе возачи или институции'),
+      coverageStat(unusedCars, 'возила без возач', 'без евидентиран корисник'),
+      coverageStat(costCars, 'возила со трошоци', 'имаат податок за гориво'),
+    ].join('');
   }
 
   /* ---------- институции ---------- */
