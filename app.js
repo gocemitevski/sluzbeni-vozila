@@ -747,7 +747,7 @@
       const hasConflict = [...car.dkskConflicts.values()].some((entry) => entry.status === 'conflict');
       flags.push({
         tone: 'warn',
-        text: hasConflict ? 'Различно од ДКСК' : 'ДКСК несовпаѓање',
+        text: hasConflict ? 'Различно од Регистарот на ДКСК' : 'ДКСК несовпаѓање',
         title: 'ДКСК регистарот има различен податок за оваа ознака.',
       });
     }
@@ -801,7 +801,7 @@
     if (!car.years.size) notes.push('Годината не е евидентирана.');
     if (car.dkskConflicts.size) {
       for (const entry of car.dkskConflicts.values()) {
-        const label = entry.status === 'conflict' ? 'Различно од ДКСК' : 'ДКСК несовпаѓање';
+        const label = entry.status === 'conflict' ? 'Различно од Регистарот на ДКСК' : 'ДКСК несовпаѓање';
         const vehicle = [entry.brand, entry.model].filter(Boolean).join(' ') || entry.make;
         const value = [
           vehicle,
