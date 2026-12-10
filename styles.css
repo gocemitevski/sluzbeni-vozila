@@ -999,6 +999,51 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
   color: var(--muted);
 }
 .notice.error { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.loading-status { display: flex; align-items: center; gap: 10px; }
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.skeleton-only { display: none; }
+body.is-loading .skeleton-only { display: block; }
+body.is-loading .insight-card.skeleton-only { display: flex; }
+body.is-loading .skeleton-bar { display: grid; }
+.skeleton-line {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--surface-2) 20%, var(--surface-3) 40%, var(--surface-2) 60%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.skeleton-stat-value { width: 42%; height: 30px; margin-bottom: 7px; }
+.skeleton-stat-label { width: 72%; height: 10px; margin-bottom: 5px; }
+.skeleton-stat-note { width: 55%; height: 9px; }
+.skeleton-insight-label { width: 38%; height: 10px; margin-bottom: 6px; }
+.skeleton-insight-value { width: 64%; height: 18px; margin-bottom: 6px; }
+.skeleton-insight-note { width: 46%; height: 10px; }
+.skeleton-bar {
+  grid-template-columns: minmax(0, 1fr) minmax(70px, 1.1fr) 34px;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 0;
+}
+.skeleton-bar-label { width: 80%; height: 11px; }
+.skeleton-bar-track { height: 9px; border-radius: 999px; }
+.skeleton-bar-value { width: 60%; height: 11px; justify-self: end; }
+.skeleton-coverage-value { width: 38%; height: 26px; margin-bottom: 7px; }
+.skeleton-coverage-label { width: 70%; height: 10px; margin-bottom: 5px; }
+.skeleton-coverage-note { width: 55%; height: 9px; }
 .inline-error { color: var(--danger); font-size: 12.5px; margin-top: 7px; }
 .inline-error .text-link { color: var(--danger); text-decoration: underline; }
 

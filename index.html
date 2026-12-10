@@ -81,8 +81,9 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <noscript><style>#loading, .skeleton-only { display: none !important; }</style></noscript>
 </head>
-<body>
+<body class="is-loading">
   <a class="skip-link" href="#main">Прескокни до содржината</a>
 
   <header class="site-header">
@@ -162,7 +163,10 @@
       <div class="notice">Оваа апликација бара JavaScript. Нормализираните податоци се достапни во <a href="data.csv">data.csv</a>.</div>
     </noscript>
 
-    <div id="loading" class="notice" role="status">Се вчитуваат податоците…</div>
+    <div id="loading" class="notice loading-status" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Се вчитуваат податоците…</span>
+    </div>
     <div id="error" class="notice error hidden" role="alert"></div>
 
     <section id="view-overview" class="view">
@@ -171,10 +175,47 @@
           <h2>Накратко</h2>
           <p class="muted">Регистарот содржи информации за возила на државни органи, органи на локалната самоуправа, јавни претпријатија или други правни лица што располагаат со државен капитал</p>
         </div>
-        <div id="overview-kpis" class="hero-stats"></div>
+        <div id="overview-kpis" class="hero-stats">
+        <div class="hero-stat skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-stat-value"></span>
+          <span class="skeleton-line skeleton-stat-label"></span>
+          <span class="skeleton-line skeleton-stat-note"></span>
+        </div>
+        <div class="hero-stat skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-stat-value"></span>
+          <span class="skeleton-line skeleton-stat-label"></span>
+          <span class="skeleton-line skeleton-stat-note"></span>
+        </div>
+        <div class="hero-stat skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-stat-value"></span>
+          <span class="skeleton-line skeleton-stat-label"></span>
+          <span class="skeleton-line skeleton-stat-note"></span>
+        </div>
+        <div class="hero-stat skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-stat-value"></span>
+          <span class="skeleton-line skeleton-stat-label"></span>
+          <span class="skeleton-line skeleton-stat-note"></span>
+        </div>
+      </div>
       </div>
 
-      <div id="overview-insights" class="insight-grid"></div>
+      <div id="overview-insights" class="insight-grid">
+        <div class="insight-card skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-insight-label"></span>
+          <span class="skeleton-line skeleton-insight-value"></span>
+          <span class="skeleton-line skeleton-insight-note"></span>
+        </div>
+        <div class="insight-card skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-insight-label"></span>
+          <span class="skeleton-line skeleton-insight-value"></span>
+          <span class="skeleton-line skeleton-insight-note"></span>
+        </div>
+        <div class="insight-card skeleton-only" aria-hidden="true">
+          <span class="skeleton-line skeleton-insight-label"></span>
+          <span class="skeleton-line skeleton-insight-value"></span>
+          <span class="skeleton-line skeleton-insight-note"></span>
+        </div>
+      </div>
 
       <div class="grid two equal">
         <div class="card">
@@ -185,7 +226,38 @@
             </div>
             <a class="text-link card-link" href="#/institutions">Сите институции</a>
           </div>
-          <div id="top-institutions" class="bars"></div>
+          <div id="top-institutions" class="bars">
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+        </div>
         </div>
 
         <div class="card">
@@ -196,7 +268,38 @@
             </div>
             <a class="text-link card-link" href="#/brands">Сите марки</a>
           </div>
-          <div id="overview-brands" class="bars"></div>
+          <div id="overview-brands" class="bars">
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+          <div class="skeleton-bar skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-bar-label"></span>
+            <span class="skeleton-line skeleton-bar-track"></span>
+            <span class="skeleton-line skeleton-bar-value"></span>
+          </div>
+        </div>
         </div>
       </div>
 
@@ -208,7 +311,33 @@
           </div>
           <a class="text-link card-link" href="#/quality">Квалитет на податоци</a>
         </div>
-        <div id="overview-coverage" class="coverage-stats"></div>
+        <div id="overview-coverage" class="coverage-stats">
+          <div class="coverage-stat skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-coverage-value"></span>
+            <span class="skeleton-line skeleton-coverage-label"></span>
+            <span class="skeleton-line skeleton-coverage-note"></span>
+          </div>
+          <div class="coverage-stat skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-coverage-value"></span>
+            <span class="skeleton-line skeleton-coverage-label"></span>
+            <span class="skeleton-line skeleton-coverage-note"></span>
+          </div>
+          <div class="coverage-stat skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-coverage-value"></span>
+            <span class="skeleton-line skeleton-coverage-label"></span>
+            <span class="skeleton-line skeleton-coverage-note"></span>
+          </div>
+          <div class="coverage-stat skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-coverage-value"></span>
+            <span class="skeleton-line skeleton-coverage-label"></span>
+            <span class="skeleton-line skeleton-coverage-note"></span>
+          </div>
+          <div class="coverage-stat skeleton-only" aria-hidden="true">
+            <span class="skeleton-line skeleton-coverage-value"></span>
+            <span class="skeleton-line skeleton-coverage-label"></span>
+            <span class="skeleton-line skeleton-coverage-note"></span>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -1664,11 +1664,13 @@
 
       new MutationObserver(() => enhanceTables()).observe(document.body, { childList: true, subtree: true });
 
+      document.body.classList.remove('is-loading');
       document.getElementById('loading').classList.add('hidden');
 
       if (!location.hash) history.replaceState(null, '', '#/');
       route();
     } catch (error) {
+      document.body.classList.remove('is-loading');
       document.getElementById('loading').classList.add('hidden');
       const box = document.getElementById('error');
       box.classList.remove('hidden');
