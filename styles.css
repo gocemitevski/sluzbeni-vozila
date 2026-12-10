@@ -1012,13 +1012,11 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  max-width: 89ch;
 }
 .site-footer .footer-source {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  max-width: 89ch;
 }
 .footer-inner {
   display: flex;
@@ -1027,7 +1025,7 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
   align-items: flex-start;
   gap: 12px 24px;
 }
-.footer-copy { flex: 1 1 560px; min-width: 0; max-width: 89ch; }
+.footer-copy { flex: 1 1 560px; min-width: 0; }
 .site-footer a { color: inherit; text-decoration: underline; }
 .site-footer a:hover { color: inherit; }
 .share-row {
