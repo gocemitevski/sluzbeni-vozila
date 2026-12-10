@@ -5,6 +5,9 @@
   'use strict';
 
   const PLATE_RE = /^[A-Z]{2}-\d{2,4}-[A-Z0-9]{2}$/;
+  // Totals from the published workbook (CELOSNA TABELA / SUMIRANO), used only
+  // to explain why the detailed register differs from the summary sheet.
+  const SOURCE_STATS = { rows: 910, duplicates: 23, summaryVehicles: 464, summary247: 209 };
   const PLATE_LOOKALIKES = {
     А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
     О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
@@ -630,7 +633,7 @@
     if (car.dkskConflicts && car.dkskConflicts.size) {
       flags.push({ tone: 'warn', text: 'ДКСК', title: 'ДКСК регистарот има различен податок за оваа ознака.' });
     }
-    if (car.brands.size > 1 || car.years.size > 1) {
+    if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
       flags.push({ tone: 'warn', text: 'повеќе марки', title: 'Истата ознака е поврзана со повеќе марки или години.' });
     }
     if (records.some(is247)) flags.push({ tone: 'info', text: '24/7' });
@@ -748,7 +751,7 @@
         title: 'ДКСК регистарот има различен податок за оваа ознака.',
       });
     }
-    if (car.brands.size > 1 || car.years.size > 1) {
+    if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
       flags.push({ tone: 'warn', text: 'конфликтен идентитет', title: 'Оваа ознака е поврзана со повеќе марки или години.' });
     }
     if (car.institutions.size > 1) flags.push({ tone: 'warn', text: `${car.institutions.size} институции` });
@@ -783,7 +786,7 @@
     const flags = carFlags(car);
 
     const notes = [];
-    if (car.brands.size > 1 || car.years.size > 1) {
+    if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
       notes.push(`Оваа ознака е поврзана со ${countLabel(brands.length, 'марка', 'марки', 'марки')} и ${countLabel(years.length, 'година', 'години', 'години')}: ${esc(brands.join(', '))}${years.length ? `; ${esc(years.join(', '))}` : ''}. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
     }
     if (car.institutions.size > 1) {
@@ -1139,7 +1142,7 @@
     const total = state.records.length;
     const noPlate = state.records.filter((rec) => !rec.isRealPlate).length;
     const allVehicles = state.records.filter((rec) => rec.isAllVehicles).length;
-    const conflicts = state.cars.filter((car) => car.brands.size > 1 || car.years.size > 1);
+    const conflicts = state.cars.filter((car) => car.brands.size > 1 || car.models.size > 1 || car.years.size > 1);
     const cross = state.cars.filter((car) => car.institutions.size > 1);
     const missingYear = state.records.filter((rec) => !rec.year).length;
     const missingBrand = state.records.filter((rec) => !rec.brand).length;
@@ -1147,6 +1150,7 @@
     const missingBasis = state.records.filter((rec) => !rec.basis).length;
     const missingLimit = state.records.filter((rec) => !hasLimit(rec)).length;
     const missingApprover = state.records.filter((rec) => !rec.approver).length;
+    const cars247 = state.cars.filter((car) => car.has247).length;
 
     document.getElementById('quality-kpis').innerHTML = [
       kpi('Без табличка', noPlate, `${Math.round((noPlate / total) * 100)}% од записите`),
@@ -1160,10 +1164,10 @@
       ? `<div class="table-wrap">
           <table class="data-table">
             <caption class="sr-only">Ознаки поврзани со повеќе марки или години</caption>
-            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марки</th><th scope="col">Години</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
+            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка / модел</th><th scope="col">Години</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
             <tbody>${conflicts.map((car) => `<tr>
               <td>${plateButton(car.plate)}</td>
-              <td>${listText([...car.brands], 4)}</td>
+              <td>${listText([...car.brands], 3)}${car.models.size ? `<span class="muted"> · ${listText([...car.models], 3)}</span>` : ''}</td>
               <td>${listText([...car.years], 4)}</td>
               <td class="num">${car.records.length}</td>
               <td class="num">${car.institutions.size}</td>
@@ -1217,6 +1221,8 @@
       <li>${countLabel(conflicts.length, 'ознака', 'ознаки', 'ознаки')} (${conflictPct}% од ${num(state.cars.length)}) се поврзани со повеќе марки или години. Ова често доаѓа од споени ќелии во изворот; проверете пред да ги третирате како едно возило.</li>
       <li>${cross.length ? `${countLabel(cross.length, 'ознака', 'ознаки', 'ознаки')} се појавуваат под повеќе институции.` : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.'}</li>
       <li>Годината недостасува во ${num(missingYear)} записи (${Math.round((missingYear / total) * 100)}%), а марката во ${num(missingBrand)} (${Math.round((missingBrand / total) * 100)}%). Затоа анализата на возила се базира на регистарски ознаки.</li>
+      <li>Изворната табела има ${num(SOURCE_STATS.rows)} реда; ${num(SOURCE_STATS.duplicates)} точни дупликати се прикажани еднаш, затоа регистарот содржи ${num(total)} записи.</li>
+      <li>Листот <em>SUMIRANO</em> на изворот наведува ${num(SOURCE_STATS.summaryVehicles)} службени возила и ${num(SOURCE_STATS.summary247)} возила 24/7, додека деталната табела содржи ${num(state.cars.length)} единствени ознаки и ${num(cars247)} ознаки со 24/7. Бројките во прегледот се пресметани од деталните записи.</li>
       <li>Бројот на возачи користи различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број луѓе.</li>
     </ul>`;
   }
