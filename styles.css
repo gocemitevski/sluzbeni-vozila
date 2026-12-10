@@ -216,15 +216,16 @@ h2[tabindex="-1"]:focus,
 .brand-mark {
   width: 52px;
   height: 42px;
-  border-radius: 11px;
+  border-radius: 7px;
   display: grid;
   place-items: center;
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
+  color: var(--plate-yellow);
+  background: var(--plate-blue);
+  border: 2px solid var(--plate-frame);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   flex: 0 0 auto;
 }
 
