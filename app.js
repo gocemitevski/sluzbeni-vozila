@@ -1,0 +1,1584 @@
+/* Регистар на службени возила - статична апликација за анализа.
+ * Податоци: data.csv (копија од analiza-za-sluzbeni-vozila-tidy.csv)
+ */
+(() => {
+  'use strict';
+
+  const PLATE_RE = /^[A-Z]{2}-\d{2,4}-[A-Z0-9]{2}$/;
+  const PLATE_LOOKALIKES = {
+    А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
+    О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
+    Ѕ: 'S', Ј: 'J', І: 'I',
+  };
+
+  const state = {
+    records: [],
+    institutions: [],
+    cars: [],
+    drivers: [],
+    brands: [],
+    carMap: new Map(),
+    institutionMap: new Map(),
+    plates: [],
+    namedDrivers: new Set(),
+  };
+
+  let searchQuery = '';
+  let currentCarPlate = '';
+  let currentView = '';
+  let dialogReturnHash = '#/';
+  let searchReturnHash = '#/';
+  let previousHash = location.hash || '#/';
+  let focusAfterRoute = false;
+  let datalistValues = new Set();
+
+  const numberFmt = new Intl.NumberFormat('mk-MK');
+
+  /* ---------- текст и HTML ---------- */
+
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+
+  const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+  const fold = (value) => String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('mk');
+  const uniq = (values) => [...new Set(values.filter((v) => v !== '' && v != null))];
+
+  function num(value) {
+    if (value === '' || value == null) return '';
+    const n = Number(value);
+    return Number.isFinite(n) ? numberFmt.format(n) : String(value);
+  }
+
+  function plural(count, one, few, many) {
+    const abs = Math.abs(Number(count)) % 100;
+    const last = abs % 10;
+    if (abs >= 11 && abs <= 14) return many;
+    if (last === 1) return one;
+    if (last >= 2 && last <= 4) return few;
+    return many;
+  }
+
+  function countLabel(count, one, few, many) {
+    return `${num(count)} ${plural(count, one, few, many)}`;
+  }
+
+  function namesFrom(user) {
+    return clean(user).split(/\s*,\s*/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  function valueOr(value, fallback = 'Не е евидентирано') {
+    return value ? esc(value) : `<span class="muted">${esc(fallback)}</span>`;
+  }
+
+  function plateButton(plate) {
+    return `<a class="plate-link" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}">${esc(plate)}</a>`;
+  }
+
+  function instButton(name) {
+    return `<a class="text-link" href="#/institution/${encodeURIComponent(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
+  }
+
+  function kpi(label, value, note = '') {
+    return `<div class="kpi">
+      <div class="kpi-label">${esc(label)}</div>
+      <div class="kpi-value">${esc(num(value))}</div>
+      ${note ? `<div class="kpi-note">${esc(note)}</div>` : ''}
+    </div>`;
+  }
+
+  function factRow(label, value) {
+    return `<div class="fact"><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
+  }
+
+  function badge(text, tone = 'info', title = '') {
+    return `<span class="badge ${tone}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
+  }
+
+  function renderFlags(flags, max = 6) {
+    if (!flags.length) return '<span class="muted">Нема</span>';
+    const shown = flags.slice(0, max).map((f) => badge(f.text, f.tone, f.title)).join('');
+    return `<span class="badges">${shown}${flags.length > max ? badge(`+${flags.length - max}`, 'muted') : ''}</span>`;
+  }
+
+  function chips(values, max = 4) {
+    const arr = uniq(values);
+    if (!arr.length) return '<span class="muted">Не е евидентирано</span>';
+    const chip = (v) => `<span class="chip" title="${esc(v)}">${esc(v)}</span>`;
+    const shown = arr.slice(0, max).map(chip).join('');
+    if (arr.length <= max) return `<span class="chips">${shown}</span>`;
+    const rest = arr.slice(max).map(chip).join('');
+    const label = `+${arr.length - max}`;
+    return `<span class="chips expandable">${shown}<span class="expandable-rest" hidden>${rest}</span><button type="button" class="chip more" aria-expanded="false" data-more-label="${esc(label)}">${esc(label)}</button></span>`;
+  }
+
+  function listText(values, max = 3, fallback = 'Не е евидентирано') {
+    const arr = uniq(values);
+    if (!arr.length) return `<span class="muted">${esc(fallback)}</span>`;
+    const item = (v) => `<span title="${esc(v)}">${esc(v)}</span>`;
+    const shown = arr.slice(0, max).map(item).join(' · ');
+    if (arr.length <= max) return `<span class="expandable">${shown}</span>`;
+    const rest = arr.slice(max).map(item).join(' · ');
+    const label = `+${arr.length - max} повеќе`;
+    return `<span class="expandable">${shown}<span class="expandable-rest" hidden> · ${rest}</span> <button type="button" class="more-link" aria-expanded="false" data-more-label="${esc(label)}">${esc(label)}</button></span>`;
+  }
+
+  function limitText(rec) {
+    if (rec.limitValue) {
+      return `${num(rec.limitValue)}${rec.limitUnit ? ` ${rec.limitUnit}` : ''}`;
+    }
+    return rec.limitRaw || '';
+  }
+
+  function hasLimit(rec) {
+    return Boolean(rec.limitValue || rec.limitRaw || rec.limitUnit);
+  }
+
+  function is247(rec) {
+    return rec.usageCategory === '24/7' || rec.usage.includes('24/7');
+  }
+
+  function vehicleText(car) {
+    const brands = uniq([...car.brands]);
+    const models = uniq([...car.models]);
+    const years = uniq([...car.years]);
+    const brand = brands.length ? brands.join(' / ') : 'Марката не е евидентирана';
+    const model = models.length ? ` ${models.join(' / ')}` : '';
+    const year = years.length ? `година ${years.join(' / ')}` : 'годината не е евидентирана';
+    return `${brand}${model} · ${year}`;
+  }
+
+  function vehicleNameHtml(car) {
+    const name = [...car.brands][0];
+    return name ? esc(name) : '<span class="muted">Непозната марка</span>';
+  }
+
+  function vehicleModelHtml(car) {
+    return listText([...car.models], 2, 'Не е евидентиран');
+  }
+
+  /* ---------- CSV ---------- */
+
+  function parseCSV(text) {
+    const source = text.replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < source.length; i += 1) {
+      const ch = source[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (source[i + 1] === '"') {
+            field += '"';
+            i += 1;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else if (ch !== '\r') {
+        field += ch;
+      }
+    }
+
+    if (field.length || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+
+    const headers = rows.shift().map((h) => h.trim());
+    return rows
+      .filter((cells) => cells.some((cell) => cell !== ''))
+      .map((cells) => {
+        const record = {};
+        headers.forEach((header, index) => {
+          record[header] = (cells[index] ?? '').trim();
+        });
+        return record;
+      });
+  }
+
+  /* ---------- модел на податоци ---------- */
+
+  function buildData(rawRows) {
+    const records = rawRows.map((row, index) => {
+      const plate = clean(row.plate);
+      return {
+        sourceRow: clean(row.source_row) || String(index + 2),
+        subject: clean(row.subject) || '(Непозната институција)',
+        brand: clean(row.brand),
+        model: clean(row.model),
+        year: clean(row.year),
+        plate,
+        user: clean(row.user),
+        func: clean(row.function),
+        usage: clean(row.usage),
+        usageCategory: clean(row.usage_category),
+        basis: clean(row.basis),
+        restrictions: clean(row.restrictions),
+        limitRaw: clean(row.fuel_limit_raw),
+        limitValue: clean(row.fuel_limit_value),
+        limitUnit: clean(row.fuel_limit_unit),
+        mileageLog: clean(row.mileage_log),
+        travelOrder: clean(row.travel_order),
+        approver: clean(row.approver),
+        fuelSpend: clean(row.fuel_spend_raw),
+        privateMonthly: clean(row.private_monthly_raw),
+        isRealPlate: PLATE_RE.test(plate),
+        isAllVehicles: plate === 'сите возила',
+        names: namesFrom(row.user),
+      };
+    });
+
+    const institutionMap = new Map();
+    const carMap = new Map();
+    const driverMap = new Map();
+
+    const makeInstitution = (name) => ({
+      name,
+      records: [],
+      cars: new Set(),
+      unassigned: [],
+      names: new Set(),
+      has247Cars: new Set(),
+      unusedCars: new Set(),
+      costCars: new Set(),
+      sharedCars: new Set(),
+      brandCounts: new Map(),
+      modelCounts: new Map(),
+      topBrand: '',
+      topBrandCount: 0,
+      topModel: '',
+      topModelCount: 0,
+      noBasis: 0,
+      noUsage: 0,
+    });
+
+    const makeCar = (plate) => ({
+      plate,
+      records: [],
+      institutions: new Set(),
+      brands: new Set(),
+      models: new Set(),
+      years: new Set(),
+      names: new Set(),
+      usages: new Set(),
+      has247: false,
+      hasCost: false,
+      unused: false,
+      shared: false,
+      noBasis: 0,
+      noLimit: 0,
+      noApprover: 0,
+    });
+
+    for (const rec of records) {
+      if (!institutionMap.has(rec.subject)) institutionMap.set(rec.subject, makeInstitution(rec.subject));
+      const inst = institutionMap.get(rec.subject);
+      inst.records.push(rec);
+      rec.names.forEach((name) => inst.names.add(name));
+      if (!rec.basis) inst.noBasis += 1;
+      if (!rec.usage && !rec.usageCategory) inst.noUsage += 1;
+
+      if (rec.isRealPlate) {
+        if (!carMap.has(rec.plate)) carMap.set(rec.plate, makeCar(rec.plate));
+        const car = carMap.get(rec.plate);
+        car.records.push(rec);
+        car.institutions.add(rec.subject);
+        if (rec.brand) car.brands.add(rec.brand);
+        if (rec.model) car.models.add(rec.model);
+        if (rec.year) car.years.add(rec.year);
+        rec.names.forEach((name) => car.names.add(name));
+        if (rec.usageCategory) car.usages.add(rec.usageCategory);
+        if (is247(rec)) car.has247 = true;
+        if (!rec.basis) car.noBasis += 1;
+        if (!hasLimit(rec)) car.noLimit += 1;
+        if (!rec.approver) car.noApprover += 1;
+
+        inst.cars.add(rec.plate);
+        if (is247(rec)) inst.has247Cars.add(rec.plate);
+      } else {
+        inst.unassigned.push(rec);
+      }
+
+      for (const name of rec.names) {
+        const key = name.toLocaleLowerCase('mk');
+        if (!driverMap.has(key)) {
+          driverMap.set(key, {
+            name,
+            functions: new Set(),
+            institutions: new Set(),
+            plates: new Set(),
+            records: 0,
+          });
+        }
+        const driver = driverMap.get(key);
+        if (rec.func) driver.functions.add(rec.func);
+        driver.institutions.add(rec.subject);
+        if (rec.isRealPlate) driver.plates.add(rec.plate);
+        driver.records += 1;
+      }
+    }
+
+    for (const car of carMap.values()) {
+      car.hasCost = car.records.some((rec) => Boolean(rec.fuelSpend));
+      car.unused = car.names.size === 0;
+      car.shared = car.names.size > 1 || car.institutions.size > 1;
+      for (const subject of car.institutions) {
+        const inst = institutionMap.get(subject);
+        if (!inst) continue;
+        if (car.unused) inst.unusedCars.add(car.plate);
+        if (car.hasCost) inst.costCars.add(car.plate);
+        if (car.shared) inst.sharedCars.add(car.plate);
+        for (const brand of car.brands) {
+          if (!inst.brandCounts.has(brand)) inst.brandCounts.set(brand, new Set());
+          inst.brandCounts.get(brand).add(car.plate);
+        }
+        for (const model of car.models) {
+          if (!inst.modelCounts.has(model)) inst.modelCounts.set(model, new Set());
+          inst.modelCounts.get(model).add(car.plate);
+        }
+      }
+    }
+
+    for (const inst of institutionMap.values()) {
+      const sortedBrands = [...inst.brandCounts.entries()].sort(
+        (a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0], 'mk'),
+      );
+      if (sortedBrands[0]) {
+        inst.topBrand = sortedBrands[0][0];
+        inst.topBrandCount = sortedBrands[0][1].size;
+      }
+      const sortedModels = [...inst.modelCounts.entries()].sort(
+        (a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0], 'mk'),
+      );
+      if (sortedModels[0]) {
+        inst.topModel = sortedModels[0][0];
+        inst.topModelCount = sortedModels[0][1].size;
+      }
+    }
+
+    const brandMap = new Map();
+    for (const car of carMap.values()) {
+      for (const brand of car.brands) {
+        if (!brandMap.has(brand)) {
+          brandMap.set(brand, {
+            brand,
+            cars: new Set(),
+            records: 0,
+            institutions: new Set(),
+            models: new Set(),
+            names: new Set(),
+            costCars: new Set(),
+            cars247: new Set(),
+          });
+        }
+        const entry = brandMap.get(brand);
+        entry.cars.add(car.plate);
+        entry.records += car.records.length;
+        for (const subject of car.institutions) entry.institutions.add(subject);
+        for (const model of car.models) entry.models.add(model);
+        for (const name of car.names) entry.names.add(name);
+        if (car.hasCost) entry.costCars.add(car.plate);
+        if (car.has247) entry.cars247.add(car.plate);
+      }
+    }
+
+    const institutions = [...institutionMap.values()].sort(
+      (a, b) => b.cars.size - a.cars.size || a.name.localeCompare(b.name, 'mk'),
+    );
+    const cars = [...carMap.values()].sort((a, b) => a.plate.localeCompare(b.plate));
+    const drivers = [...driverMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'mk'));
+    const brands = [...brandMap.values()].sort(
+      (a, b) => b.cars.size - a.cars.size || a.brand.localeCompare(b.brand, 'mk'),
+    );
+    const namedDrivers = new Set(records.flatMap((rec) => rec.names));
+
+    state.records = records;
+    state.institutions = institutions;
+    state.cars = cars;
+    state.drivers = drivers;
+    state.brands = brands;
+    state.carMap = carMap;
+    state.institutionMap = institutionMap;
+    state.plates = cars.map((car) => car.plate);
+    state.namedDrivers = namedDrivers;
+  }
+
+  function brandBarsHtml(entries, limit = 15) {
+    const top = entries.slice(0, limit);
+    const max = top.length ? top[0].cars.size : 1;
+    return top.length
+      ? top.map((entry) => {
+        const width = Math.max(2, Math.round((entry.cars.size / max) * 100));
+        return `<a class="bar-row" href="#/search?q=${encodeURIComponent(entry.brand)}" title="${esc(entry.brand)} · ${countLabel(entry.cars.size, 'возило', 'возила', 'возила')}">
+          <span class="bar-label">${esc(entry.brand)}</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${width}%"></span></span>
+          <span class="bar-value">${entry.cars.size}</span>
+        </a>`;
+      }).join('')
+      : '<div class="empty">Нема евидентирани марки.</div>';
+  }
+
+  /* ---------- преглед ---------- */
+
+  function renderOverview() {
+    const noPlate = state.records.filter((rec) => !rec.isRealPlate).length;
+    const allVehicles = state.records.filter((rec) => rec.isAllVehicles).length;
+    const withCars = state.institutions.filter((inst) => inst.cars.size > 0).length;
+    const carsWithBrand = state.cars.filter((car) => car.brands.size > 0).length;
+    const sharedCars = state.cars.filter((car) => car.shared).length;
+    const unusedCars = state.cars.filter((car) => car.unused).length;
+    const costCars = state.cars.filter((car) => car.hasCost).length;
+    const largestFleet = state.institutions.find((inst) => inst.cars.size > 0);
+    const topUnregistered = [...state.institutions]
+      .filter((inst) => inst.unassigned.length)
+      .sort((a, b) => b.unassigned.length - a.unassigned.length)[0];
+    const topUnused = [...state.institutions]
+      .filter((inst) => inst.unusedCars.size)
+      .sort((a, b) => b.unusedCars.size - a.unusedCars.size)[0];
+    const mostSharedCar = [...state.cars].sort((a, b) => b.names.size - a.names.size)[0];
+    const topBrand = state.brands[0];
+
+    document.getElementById('overview-kpis').innerHTML = [
+      kpi('Институции', state.institutions.length, `${withCars} со возила`),
+      kpi('Возила', state.cars.length, `${carsWithBrand} со евидентирана марка`),
+      kpi('Споделени возила', sharedCars, 'со повеќе од еден возач или институција'),
+      kpi('Возила со трошоци', costCars, 'имаат податок за гориво'),
+      kpi('Без табличка', noPlate, 'записи без регистарска табличка'),
+      kpi('Без возач', unusedCars, 'возила без евидентиран корисник'),
+    ].join('');
+
+    const answers = [];
+    if (largestFleet) {
+      answers.push(factRow('Најголем возен парк', `${instButton(largestFleet.name)} <span class="muted">(${countLabel(largestFleet.cars.size, 'возило', 'возила', 'возила')})</span>`));
+    }
+    if (topUnregistered) {
+      answers.push(factRow('Најмногу записи без табличка', `${instButton(topUnregistered.name)} <span class="muted">(${countLabel(topUnregistered.unassigned.length, 'запис', 'записи', 'записи')})</span>`));
+    }
+    if (topUnused) {
+      answers.push(factRow('Најмногу возила без возач', `${instButton(topUnused.name)} <span class="muted">(${countLabel(topUnused.unusedCars.size, 'возило', 'возила', 'возила')})</span>`));
+    }
+    if (mostSharedCar) {
+      answers.push(factRow('Најсподелено возило', `${plateButton(mostSharedCar.plate)} <span class="muted">(${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')}, ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')})</span>`));
+    }
+    if (topBrand) {
+      answers.push(factRow('Најчеста марка', `<a href="#/brands">${esc(topBrand.brand)}</a> <span class="muted">(${countLabel(topBrand.cars.size, 'возило', 'возила', 'возила')})</span>`));
+    }
+    document.getElementById('key-answers').innerHTML = answers.join('');
+
+    const topInst = state.institutions.filter((inst) => inst.cars.size > 0).slice(0, 15);
+    const maxCars = topInst.length ? topInst[0].cars.size : 1;
+    document.getElementById('top-institutions').innerHTML = topInst.length
+      ? topInst.map((inst) => {
+        const width = Math.max(2, Math.round((inst.cars.size / maxCars) * 100));
+        return `<a class="bar-row" href="#/institution/${encodeURIComponent(inst.name)}" title="${esc(inst.name)} · ${countLabel(inst.cars.size, 'возило', 'возила', 'возила')}, ${countLabel(inst.records.length, 'запис', 'записи', 'записи')}">
+          <span class="bar-label">${esc(inst.name)}</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${width}%"></span></span>
+          <span class="bar-value">${inst.cars.size}</span>
+        </a>`;
+      }).join('')
+      : '<div class="empty">Нема возила поврзани со регистрација во податоците.</div>';
+
+    document.getElementById('overview-brands').innerHTML = brandBarsHtml(state.brands);
+
+    const topShared = [...state.cars]
+      .sort((a, b) => b.names.size - a.names.size || b.records.length - a.records.length)
+      .slice(0, 8);
+
+    document.getElementById('top-shared').innerHTML = topShared.length
+      ? topShared.map((car) => {
+        const insts = [...car.institutions].slice(0, 2).join(' · ');
+        const brand = [...car.brands][0] || 'Марката не е евидентирана';
+        const model = [...car.models][0];
+        const year = [...car.years][0];
+        const vehicleLabel = `${brand}${model ? ` ${model}` : ''}${year ? ` (${year})` : ''}`;
+        return `<a class="mini-item" href="#/car/${encodeURIComponent(car.plate)}">
+          <span class="mini-main">
+            <strong>${esc(car.plate)}</strong>
+            <span class="muted">${esc(vehicleLabel)}${insts ? ` · ${esc(insts)}` : ''}</span>
+          </span>
+          <span class="mini-meta">${countLabel(car.names.size, 'возач', 'возачи', 'возачи')}<br>${countLabel(car.records.length, 'запис', 'записи', 'записи')}</span>
+        </a>`;
+      }).join('')
+      : '<div class="empty">Нема пронајдени возила.</div>';
+
+    const conflictCount = state.cars.filter((car) => car.brands.size > 1 || car.years.size > 1).length;
+    const crossCount = state.cars.filter((car) => car.institutions.size > 1).length;
+    const noPlatePct = Math.round((noPlate / state.records.length) * 100);
+    const mostShared = [...state.cars].sort((a, b) => b.names.size - a.names.size)[0];
+
+    const notes = [
+      `Возило се брои еднаш по единствена регистарска ознака во формат <code>XX-####-XX</code>. ${num(noPlate)} од ${num(state.records.length)} ${plural(state.records.length, 'запис', 'записи', 'записи')} (${noPlatePct}%) немаат регистрација и не се вклучени во бројот на возила.`,
+      `${countLabel(allVehicles, 'запис', 'записи', 'записи')} велат <em>сите возила</em>; тие остануваат записи на ниво на институција, а не конкретно возило.`,
+      `${countLabel(conflictCount, 'ознака', 'ознаки', 'ознаки')} се поврзани со повеќе марки или години. Проверете ги во делот „Квалитет на податоци“.`,
+      crossCount
+        ? `${countLabel(crossCount, 'ознака', 'ознаки', 'ознаки')} се појавуваат под повеќе институции.`
+        : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.',
+    ];
+    if (mostShared) {
+      notes.push(`Најсподелената ознака е <strong>${esc(mostShared.plate)}</strong> со ${countLabel(mostShared.names.size, 'кориснички запис', 'кориснички записи', 'кориснички записи')} и ${countLabel(mostShared.records.length, 'запис', 'записи', 'записи')}.`);
+    }
+    document.getElementById('overview-notes').innerHTML = `<ul>${notes.map((note) => `<li>${note}</li>`).join('')}</ul>`;
+  }
+
+  /* ---------- институции ---------- */
+
+  function renderInstitutionTable() {
+    const list = state.institutions;
+    const table = document.getElementById('institutions-table');
+    resetTableSort(table);
+    const tbody = table.querySelector('tbody');
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty">Нема институции во податоците.</div></td></tr>';
+    } else {
+      tbody.innerHTML = list.map((inst) => {
+        const brands = uniq(inst.records.map((rec) => rec.brand)).slice(0, 2);
+        const brandsHtml = brands.length
+          ? brands.map((brand) => `<span>${esc(brand)}</span>`).join('')
+          : 'Марката не е евидентирана';
+        return `<tr>
+          <td data-sort-value="${esc(inst.name)}">
+            <a class="text-link" href="#/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a>
+            <div class="inst-brands">${brandsHtml}</div>
+          </td>
+          <td class="num">${inst.cars.size}</td>
+          <td class="num">${inst.records.length}</td>
+          <td class="num">${inst.names.size}</td>
+          <td class="num">${inst.has247Cars.size}</td>
+          <td class="num">${inst.unassigned.length}</td>
+          <td class="num">${inst.unusedCars.size}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    const totalCars = state.institutions.reduce((sum, inst) => sum + inst.cars.size, 0);
+    const total247 = state.institutions.reduce((sum, inst) => sum + inst.has247Cars.size, 0);
+    const totalUnregistered = state.institutions.reduce((sum, inst) => sum + inst.unassigned.length, 0);
+    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} поседува ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} се користат 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} се без регистарска табличка.`;
+    document.getElementById('institutions-summary').textContent = summary;
+  }
+
+  function showInstitutionIndex() {
+    document.getElementById('institution-index').classList.remove('hidden');
+    document.getElementById('institution-detail').classList.add('hidden');
+    renderInstitutionTable();
+  }
+
+  function showInstitutionRoute(name) {
+    const inst = state.institutionMap.get(name);
+    const index = document.getElementById('institution-index');
+    const detail = document.getElementById('institution-detail');
+
+    if (!inst) {
+      index.classList.remove('hidden');
+      detail.classList.add('hidden');
+      renderInstitutionTable();
+      return;
+    }
+
+    index.classList.add('hidden');
+    detail.classList.remove('hidden');
+    detail.innerHTML = renderInstitutionDetail(inst);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const heading = detail.querySelector('h2');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
+  }
+
+  function institutionCarFlags(car, records) {
+    const flags = [];
+    if (car.brands.size > 1 || car.years.size > 1) {
+      flags.push({ tone: 'warn', text: 'повеќе марки', title: 'Истата ознака е поврзана со повеќе марки или години.' });
+    }
+    if (records.some(is247)) flags.push({ tone: 'info', text: '24/7' });
+    if (records.some((rec) => rec.fuelSpend)) flags.push({ tone: 'info', text: 'има трошоци' });
+    if (!records.some((rec) => rec.names.length)) flags.push({ tone: 'warn', text: 'нема возач' });
+    if (records.every((rec) => !rec.basis)) flags.push({ tone: 'warn', text: 'нема основ' });
+    if (records.every((rec) => !rec.approver)) flags.push({ tone: 'warn', text: 'нема одобрувач' });
+    if (records.every((rec) => !hasLimit(rec))) flags.push({ tone: 'warn', text: 'нема лимит' });
+    return flags;
+  }
+
+  function renderInstitutionDetail(inst) {
+    const byPlate = new Map();
+    for (const rec of inst.records) {
+      if (!rec.isRealPlate) continue;
+      if (!byPlate.has(rec.plate)) byPlate.set(rec.plate, []);
+      byPlate.get(rec.plate).push(rec);
+    }
+
+    const cars = [...inst.cars]
+      .map((plate) => state.carMap.get(plate))
+      .filter(Boolean)
+      .sort((a, b) => a.plate.localeCompare(b.plate));
+
+    const carRows = cars.map((car) => {
+      const records = byPlate.get(car.plate) || [];
+      const names = uniq(records.flatMap((rec) => rec.names));
+      const usages = uniq(records.map((rec) => rec.usageCategory || rec.usage));
+      const limits = uniq(records.map(limitText));
+      const flags = institutionCarFlags(car, records);
+      const conflicting = car.brands.size > 1 || car.years.size > 1;
+      const vehicle = vehicleNameHtml(car);
+      const fullVehicle = vehicleText(car);
+      const vehicleYears = uniq([...car.years]);
+      return `<tr>
+        <td>${plateButton(car.plate)}</td>
+        <td>
+          <span title="${esc(fullVehicle)}">${vehicle}</span>
+          ${conflicting ? ` ${badge('повеќе марки', 'warn', 'Истата ознака е поврзана со повеќе марки или години.')}` : ''}
+        </td>
+        <td>${vehicleModelHtml(car)}</td>
+        <td>${vehicleYears.length ? esc(vehicleYears.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
+        <td>${chips(names, 4)}</td>
+        <td>${chips(usages, 3)}</td>
+        <td>${limits.length ? listText(limits, 2) : '<span class="muted">Нема</span>'}</td>
+        <td>${renderFlags(flags, 4)}</td>
+      </tr>`;
+    }).join('');
+
+    const unassignedRows = inst.unassigned.map((rec) => `<tr>
+      <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
+      <td>${valueOr(rec.func)}</td>
+      <td>${valueOr(rec.usageCategory || rec.usage)} ${rec.isAllVehicles ? badge('сите возила', 'info') : ''}</td>
+      <td>${valueOr(rec.basis)}</td>
+    </tr>`).join('');
+
+    const unassignedCard = inst.unassigned.length
+      ? `<div class="card">
+          <div class="card-head"><div><h3>Записи без регистарска табличка</h3><p class="muted">${countLabel(inst.unassigned.length, 'запис', 'записи', 'записи')} не се поврзани со конкретно возило</p></div></div>
+          <div class="table-wrap tall">
+            <table class="data-table">
+              <caption class="sr-only">Записи без регистарска табличка за институцијата</caption>
+              <thead><tr><th scope="col">Корисник</th><th scope="col">Функција</th><th scope="col">Начин на користење</th><th scope="col">Правен основ</th></tr></thead>
+              <tbody>${unassignedRows}</tbody>
+            </table>
+          </div>
+        </div>`
+      : '';
+
+    return `<div class="detail-head">
+        <div>
+          <a class="btn ghost back-link" href="#/institutions">← Сите институции</a>
+          <h2>${esc(inst.name)}</h2>
+          <p class="detail-sub">${countLabel(inst.cars.size, 'возило', 'возила', 'возила')} · ${countLabel(inst.records.length, 'запис', 'записи', 'записи')} · ${countLabel(inst.unassigned.length, 'без табличка', 'без табличка', 'без табличка')}</p>
+        </div>
+      </div>
+
+      <div class="kpis">
+        ${kpi('Возила', inst.cars.size, 'единствени ознаки')}
+        ${kpi('Записи', inst.records.length, 'записи')}
+        ${kpi('Имиња на возачи', inst.names.size, 'различни вредности во полето „корисник“')}
+        ${kpi('Возила 24/7', inst.has247Cars.size, 'користени деноноќно')}
+        ${kpi('Без табличка', inst.unassigned.length, 'не се поврзани со возило')}
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Возила и овластени возачи</h3><p class="muted">Секој ред е возило; колоната за возачи ги прикажува евидентираните лица</p></div>
+        </div>
+        ${cars.length
+          ? `<div class="table-wrap">
+              <table class="data-table">
+                <caption class="sr-only">Возила на институцијата и овластени возачи</caption>
+                <thead><tr>
+                  <th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Овластени возачи</th><th scope="col">Начин на користење</th><th scope="col">Лимит на гориво</th><th scope="col">Ознаки</th>
+                </tr></thead>
+                <tbody>${carRows}</tbody>
+              </table>
+            </div>`
+          : '<div class="empty">Оваа институција нема возила поврзани со регистрација. Сите записи се прикажани подолу.</div>'}
+      </div>
+
+      ${unassignedCard}`;
+  }
+
+  /* ---------- профил на возило ---------- */
+
+  function carFlags(car) {
+    const flags = [];
+    if (car.brands.size > 1 || car.years.size > 1) {
+      flags.push({ tone: 'warn', text: 'конфликтен идентитет', title: 'Оваа ознака е поврзана со повеќе марки или години.' });
+    }
+    if (car.institutions.size > 1) flags.push({ tone: 'warn', text: `${car.institutions.size} институции` });
+    if (car.has247) flags.push({ tone: 'info', text: 'користење 24/7' });
+    if (car.hasCost) flags.push({ tone: 'info', text: 'има трошоци' });
+    if (car.names.size > 1) flags.push({ tone: 'info', text: `${car.names.size} возачи` });
+    if (car.names.size === 0) flags.push({ tone: 'warn', text: 'нема именуван возач' });
+    if (!car.records.some((rec) => rec.basis)) flags.push({ tone: 'warn', text: 'нема правен основ' });
+    if (!car.records.some(hasLimit)) flags.push({ tone: 'warn', text: 'нема лимит на гориво' });
+    if (!car.records.some((rec) => rec.approver)) flags.push({ tone: 'warn', text: 'нема одобрувач' });
+    if (!car.brands.size) flags.push({ tone: 'warn', text: 'нема марка' });
+    if (!car.years.size) flags.push({ tone: 'warn', text: 'нема година' });
+    return flags;
+  }
+
+  function renderCarProfile(car) {
+    const records = [...car.records].sort(
+      (a, b) => a.subject.localeCompare(b.subject) || a.user.localeCompare(b.user) || Number(a.sourceRow) - Number(b.sourceRow),
+    );
+    const institutions = [...car.institutions];
+    const brands = uniq([...car.brands]);
+    const years = uniq([...car.years]);
+    const models = uniq([...car.models]);
+    const usages = uniq([...car.usages]);
+    const limits = uniq(records.map(limitText));
+    const legalBases = uniq(records.map((rec) => rec.basis));
+    const approvers = uniq(records.map((rec) => rec.approver));
+    const mileage = uniq(records.map((rec) => rec.mileageLog));
+    const travelOrders = uniq(records.map((rec) => rec.travelOrder));
+    const fuelSpend = uniq(records.map((rec) => rec.fuelSpend));
+    const privateMonthly = uniq(records.map((rec) => rec.privateMonthly));
+    const flags = carFlags(car);
+
+    const notes = [];
+    if (car.brands.size > 1 || car.years.size > 1) {
+      notes.push(`Оваа ознака е поврзана со ${countLabel(brands.length, 'марка', 'марки', 'марки')} и ${countLabel(years.length, 'година', 'години', 'години')}: ${esc(brands.join(', '))}${years.length ? `; ${esc(years.join(', '))}` : ''}. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
+    }
+    if (car.institutions.size > 1) {
+      notes.push(`Ознаката се појавува под ${countLabel(car.institutions.size, 'институција', 'институции', 'институции')}. Проверете дали е споделено возило или грешка при внес.`);
+    }
+    if (car.has247) notes.push('Возилото е евидентирано како користено 24/7.');
+    if (car.names.size > 10) notes.push(`Возило за заедничко користење: ${car.names.size} различни кориснички записи.`);
+    if (!records.some((rec) => rec.basis)) notes.push('Нема правен основ за ниту едно овластување.');
+    if (!records.some(hasLimit)) notes.push('Нема евидентиран лимит на гориво за ниту едно овластување.');
+    if (!records.some((rec) => rec.approver)) notes.push('Нема евидентирано лице за одобрување.');
+    if (!car.brands.size) notes.push('Марката не е евидентирана.');
+    if (!car.years.size) notes.push('Годината не е евидентирана.');
+    if (!notes.length) notes.push('Нема значајни предупредувања за оваа ознака.');
+
+    const driverRows = records.map((rec) => `<tr>
+      <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
+      <td>${valueOr(rec.func)}</td>
+      ${car.institutions.size > 1 ? `<td>${instButton(rec.subject)}</td>` : ''}
+      <td>${valueOr(rec.usageCategory || rec.usage)}</td>
+      <td>${valueOr(rec.basis)}</td>
+      <td>${valueOr(rec.approver)}</td>
+    </tr>`).join('');
+
+    return `<div class="card profile-head">
+        <div>
+          <div class="eyebrow">Регистарска ознака</div>
+          <h3 class="profile-plate">${esc(car.plate)}</h3>
+          <p class="profile-sub">${esc(vehicleText(car))}</p>
+          <div class="badges">${renderFlags(flags, 10)}</div>
+        </div>
+        <div class="profile-actions"><button class="btn" type="button" id="copy-plate">Копирај ознака</button></div>
+      </div>
+
+      <div class="kpis">
+        ${kpi('Записи за овластување', records.length, 'редови за оваа ознака')}
+        ${kpi('Имиња на возачи', car.names.size, 'различни вредности во полето „корисник“')}
+        ${kpi('Институции', car.institutions.size, institutions.length === 1 ? 'евидентиран сопственик' : 'споделено меѓу институции')}
+        ${kpi('Начини на користење', usages.length, usages.join(', ') || 'не е евидентирано')}
+        ${kpi('Користење 24/7', car.has247 ? 'Да' : 'Не', car.has247 ? 'деноноќно користење' : 'не е означено како 24/7')}
+        ${kpi('Без правен основ', car.noBasis, 'записи без правен основ')}
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <div class="card-head"><div><h3>Возило и институции</h3><p class="muted">Што е евидентирано за оваа ознака</p></div></div>
+          <dl class="facts">
+            <dt>${institutions.length === 1 ? 'Одговорна институција' : 'Одговорни институции'}</dt><dd>${institutions.length ? institutions.map(instButton).join(' ') : '<span class="muted">Не е евидентирано</span>'}</dd>
+            <dt>Марки</dt><dd>${listText(brands, 4)}</dd>
+            <dt>Модели</dt><dd>${listText(models, 4)}</dd>
+            <dt>Години</dt><dd>${listText(years, 4)}</dd>
+            <dt>Начин на користење</dt><dd>${chips(usages, 5)}</dd>
+            <dt>Лимит на гориво</dt><dd>${listText(limits, 4)}</dd>
+            <dt>Евиденција за поминати км</dt><dd>${listText(mileage, 3)}</dd>
+            <dt>Патен налог</dt><dd>${listText(travelOrders, 3)}</dd>
+            <dt>Одобрува (одговорно лице)</dt><dd>${listText(approvers, 3)}</dd>
+            <dt>Потрошено гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
+            <dt>Месечен износ за приватно</dt><dd>${listText(privateMonthly, 2)}</dd>
+            <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
+          </dl>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Зошто ова возило е значајно</h3><p class="muted">Автоматски проверки</p></div></div>
+          <ul class="flag-list">${notes.map((note) => `<li>${note}</li>`).join('')}</ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Овластени возачи</h3><p class="muted">${countLabel(records.length, 'запис', 'записи', 'записи')} за овластување; корисникот и функцијата се прикажани како во изворот</p></div>
+        </div>
+        <div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Овластени возачи за регистарската ознака</caption>
+            <thead><tr>
+              <th scope="col">Корисник</th><th scope="col">Функција</th>${car.institutions.size > 1 ? '<th scope="col">Институција</th>' : ''}<th scope="col">Начин на користење</th><th scope="col">Правен основ</th><th scope="col">Одобрува</th>
+            </tr></thead>
+            <tbody>${driverRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function normalizePlateInput(value) {
+    const text = String(value ?? '').toUpperCase().split('').map((ch) => PLATE_LOOKALIKES[ch] || ch).join('');
+    const compact = text.replace(/[^A-Z0-9]/g, '');
+    const match = compact.match(/^([A-Z]{2})(\d{2,4})([A-Z0-9]{2})$/);
+    return match ? `${match[1]}-${match[2]}-${match[3]}` : compact;
+  }
+
+  function renderCarRoute(raw) {
+    const input = clean(raw);
+    const profile = document.getElementById('car-profile');
+    profile.innerHTML = '';
+    currentCarPlate = '';
+
+    if (!input) {
+      profile.classList.remove('hidden');
+      profile.innerHTML = '<div class="empty" role="status">Користете го пребарувањето за да најдете возило.</div>';
+      return;
+    }
+
+    const plate = normalizePlateInput(input);
+    const car = state.carMap.get(plate) || state.carMap.get(input.toUpperCase());
+
+    if (!car) {
+      profile.classList.remove('hidden');
+      const suggestions = state.cars
+        .filter((candidate) => candidate.plate.includes(plate) || candidate.plate.includes(input.toUpperCase()))
+        .slice(0, 8);
+      profile.innerHTML = `<div class="empty" role="status">Нема возило со ознака <strong>${esc(input)}</strong>.` +
+        (suggestions.length
+          ? ` Обидете се со: ${suggestions.map((candidate) => `<a class="text-link" href="#/car/${encodeURIComponent(candidate.plate)}">${esc(candidate.plate)}</a>`).join(', ')}`
+          : '') +
+        '</div>';
+      return;
+    }
+
+    currentCarPlate = car.plate;
+    profile.classList.remove('hidden');
+    profile.innerHTML = renderCarProfile(car);
+    const heading = profile.querySelector('.profile-plate');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
+    enhanceTables();
+  }
+
+  /* ---------- пребарување ---------- */
+
+  function renderSearchResults(query) {
+    const q = clean(query);
+    const summary = document.getElementById('search-summary');
+    const results = document.getElementById('search-results');
+
+    if (!q) {
+      summary.textContent = 'Внесете поим за пребарување.';
+      results.innerHTML = '<div class="empty">Можете да пребарувате по институција, регистарска ознака или име на корисник.</div>';
+      return;
+    }
+
+    const ql = fold(q);
+    const plateQ = normalizePlateInput(q);
+
+    const institutions = state.institutions.filter((inst) => fold(inst.name).includes(ql));
+    const cars = state.cars.filter((car) => (
+      car.plate.includes(plateQ)
+      || [...car.brands].some((brand) => fold(brand).includes(ql))
+      || [...car.institutions].some((name) => fold(name).includes(ql))
+      || [...car.names].some((name) => fold(name).includes(ql))
+      || car.records.some((rec) => fold(rec.func).includes(ql))
+    ));
+    const drivers = state.drivers.filter((driver) => (
+      fold(driver.name).includes(ql)
+      || [...driver.functions].some((func) => fold(func).includes(ql))
+    ));
+
+    summary.textContent = `Пронајдени ${countLabel(institutions.length, 'институција', 'институции', 'институции')}, ${countLabel(cars.length, 'возило', 'возила', 'возила')} и ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')} за „${q}“.`;
+
+    const blocks = [];
+
+    if (institutions.length) {
+      const shown = institutions.slice(0, 20);
+      blocks.push(`<section class="result-section" aria-labelledby="results-institutions">
+        <h3 id="results-institutions">Институции <span class="muted">(${num(institutions.length)})</span></h3>
+        <div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Пронајдени институции</caption>
+            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th></tr></thead>
+            <tbody>${shown.map((inst) => `<tr>
+              <td><a class="text-link" href="#/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
+              <td class="num">${inst.cars.size}</td>
+              <td class="num">${inst.records.length}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${institutions.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(institutions.length, 'институција', 'институции', 'институции')}.</p>` : ''}
+      </section>`);
+    }
+
+    if (cars.length) {
+      const shown = cars.slice(0, 20);
+      blocks.push(`<section class="result-section" aria-labelledby="results-cars">
+        <h3 id="results-cars">Возила <span class="muted">(${num(cars.length)})</span></h3>
+        <div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Пронајдени возила</caption>
+            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Возачи</th></tr></thead>
+            <tbody>${shown.map((car) => `<tr>
+              <td>${plateButton(car.plate)}</td>
+              <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
+              <td>${vehicleModelHtml(car)}</td>
+              <td>${car.years.size ? listText([...car.years], 2) : '<span class="muted">Не е евидентирана</span>'}</td>
+              <td>${[...car.institutions].slice(0, 2).map((name) => esc(name)).join(' · ')}${car.institutions.size > 2 ? ` +${car.institutions.size - 2}` : ''}</td>
+              <td class="num">${car.names.size}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${cars.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(cars.length, 'возило', 'возила', 'возила')}.</p>` : ''}
+      </section>`);
+    }
+
+    if (drivers.length) {
+      const shown = drivers.slice(0, 20);
+      blocks.push(`<section class="result-section" aria-labelledby="results-drivers">
+        <h3 id="results-drivers">Корисници <span class="muted">(${num(drivers.length)})</span></h3>
+        <div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Пронајдени корисници</caption>
+            <thead><tr><th scope="col">Корисник</th><th scope="col">Функција(и)</th><th scope="col">Институции</th><th scope="col">Возила</th></tr></thead>
+            <tbody>${shown.map((driver) => `<tr>
+              <td><strong>${esc(driver.name)}</strong></td>
+              <td>${chips([...driver.functions], 3)}</td>
+              <td>${[...driver.institutions].slice(0, 2).map((name) => esc(name)).join(' · ')}${driver.institutions.size > 2 ? ` +${driver.institutions.size - 2}` : ''}</td>
+              <td>${chips([...driver.plates], 4)}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${drivers.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')}.</p>` : ''}
+      </section>`);
+    }
+
+    results.innerHTML = blocks.length
+      ? blocks.join('')
+      : `<div class="empty">Нема резултати за „${esc(q)}“.</div>`;
+  }
+
+  /* ---------- возила ---------- */
+
+  function renderVehicles() {
+    const table = document.getElementById('vehicles-table');
+    resetTableSort(table);
+    const tbody = table.querySelector('tbody');
+
+    const rows = state.cars.map((car) => {
+      const yearValues = uniq([...car.years]);
+      const institutions = [...car.institutions];
+      return `<tr>
+        <td>${plateButton(car.plate)}</td>
+        <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
+        <td>${vehicleModelHtml(car)}</td>
+        <td>${yearValues.length ? esc(yearValues.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
+        <td>${institutions.map((name) => instButton(name)).join(' · ')}</td>
+        <td class="num">${car.names.size}</td>
+        <td>${car.has247 ? 'Да' : 'Не'}</td>
+        <td>${car.hasCost ? 'Да' : 'Не'}</td>
+      </tr>`;
+    }).join('');
+
+    tbody.innerHTML = rows || '<tr><td colspan="8"><div class="empty">Нема регистрирани возила.</div></td></tr>';
+
+    const shared = state.cars.filter((car) => car.shared).length;
+    const costCars = state.cars.filter((car) => car.hasCost).length;
+    const cars247 = state.cars.filter((car) => car.has247).length;
+    document.getElementById('vehicles-summary').textContent = `Вкупно ${countLabel(state.cars.length, 'возило', 'возила', 'возила')}. ${countLabel(shared, 'споделено возило', 'споделени возила', 'споделени возила')}, ${countLabel(costCars, 'возило со трошоци', 'возила со трошоци', 'возила со трошоци')} и ${countLabel(cars247, 'возило', 'возила', 'возила')} што се користат 24/7.`;
+  }
+
+  /* ---------- марки ---------- */
+
+  function renderBrands() {
+    const brands = state.brands;
+    const knownCars = state.cars.filter((car) => car.brands.size > 0);
+    const institutionsWithBrands = state.institutions.filter((inst) => inst.brandCounts.size > 0).length;
+    const topBrand = brands[0];
+
+    document.getElementById('brand-kpis').innerHTML = [
+      kpi('Марки', brands.length, 'различни евидентирани марки'),
+      kpi('Возила со марка', knownCars.length, `${state.cars.length - knownCars.length} без евидентирана марка`),
+      kpi('Најчеста марка', topBrand ? topBrand.brand : 'Нема', topBrand ? countLabel(topBrand.cars.size, 'возило', 'возила', 'возила') : ''),
+      kpi('Институции со марка', institutionsWithBrands, 'имаат барем едно возило со марка'),
+    ].join('');
+
+    document.getElementById('brand-bars').innerHTML = brandBarsHtml(brands);
+
+    const institutionRows = state.institutions
+      .filter((inst) => inst.cars.size > 0)
+      .map((inst) => {
+        const topEntry = [...inst.brandCounts.entries()]
+          .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0], 'mk'))[0];
+        const brand = topEntry ? topEntry[0] : '';
+        const count = topEntry ? topEntry[1].size : 0;
+        const share = inst.cars.size ? Math.round((count / inst.cars.size) * 100) : 0;
+        return `<tr>
+          <td>${instButton(inst.name)}</td>
+          <td class="num">${inst.cars.size}</td>
+          <td>${brand ? esc(brand) : '<span class="muted">Не е евидентирана</span>'}</td>
+          <td class="num">${count}</td>
+          <td class="num">${share}%</td>
+          <td>${inst.topModel ? `${esc(inst.topModel)} <span class="muted">(${inst.topModelCount})</span>` : '<span class="muted">Не е евидентиран</span>'}</td>
+          <td class="num">${inst.brandCounts.size}</td>
+        </tr>`;
+      }).join('');
+
+    document.getElementById('brand-institutions').innerHTML = institutionRows
+      ? `<div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Најчеста марка по институција</caption>
+            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Возила</th><th scope="col">Најчеста марка</th><th scope="col" class="num">Возила со марка</th><th scope="col" class="num">Удел</th><th scope="col">Најчест модел</th><th scope="col" class="num">Различни марки</th></tr></thead>
+            <tbody>${institutionRows}</tbody>
+          </table>
+        </div>`
+      : '<div class="empty">Нема институции со возила.</div>';
+
+    const brandRows = brands.map((entry) => `<tr>
+      <td><a class="text-link" href="#/search?q=${encodeURIComponent(entry.brand)}">${esc(entry.brand)}</a></td>
+      <td>${listText([...entry.models], 3)}</td>
+      <td class="num">${entry.cars.size}</td>
+      <td class="num">${entry.records}</td>
+      <td class="num">${entry.institutions.size}</td>
+      <td class="num">${entry.names.size}</td>
+    </tr>`).join('');
+
+    document.getElementById('brand-table').innerHTML = brandRows
+      ? `<div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Марки со модели, број на возила, институции и возачи</caption>
+            <thead><tr><th scope="col">Марка</th><th scope="col">Модели</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th><th scope="col" class="num">Возачи</th></tr></thead>
+            <tbody>${brandRows}</tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top:10px">Возило со повеќе евидентирани марки се брои во секоја од нив.</p>`
+      : '<div class="empty">Нема евидентирани марки.</div>';
+  }
+
+  /* ---------- квалитет на податоци ---------- */
+
+  function renderQuality() {
+    const total = state.records.length;
+    const noPlate = state.records.filter((rec) => !rec.isRealPlate).length;
+    const allVehicles = state.records.filter((rec) => rec.isAllVehicles).length;
+    const conflicts = state.cars.filter((car) => car.brands.size > 1 || car.years.size > 1);
+    const cross = state.cars.filter((car) => car.institutions.size > 1);
+    const missingYear = state.records.filter((rec) => !rec.year).length;
+    const missingBrand = state.records.filter((rec) => !rec.brand).length;
+    const missingUsage = state.records.filter((rec) => !rec.usage && !rec.usageCategory).length;
+    const missingBasis = state.records.filter((rec) => !rec.basis).length;
+    const missingLimit = state.records.filter((rec) => !hasLimit(rec)).length;
+    const missingApprover = state.records.filter((rec) => !rec.approver).length;
+
+    document.getElementById('quality-kpis').innerHTML = [
+      kpi('Без табличка', noPlate, `${Math.round((noPlate / total) * 100)}% од записите`),
+      kpi('„Сите возила“', allVehicles, 'записи на ниво на институција'),
+      kpi('Конфликтни ознаки', conflicts.length, 'повеќе марки или години'),
+      kpi('Повеќе институции', cross.length, 'ознаки под повеќе институции'),
+      kpi('Без година', missingYear, 'годината не е позната'),
+      kpi('Без марка', missingBrand, 'моделот не е познат'),
+      kpi('Без начин на користење', missingUsage, 'нема евидентиран начин'),
+    ].join('');
+
+    document.getElementById('quality-conflicts').innerHTML = conflicts.length
+      ? `<div class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">Ознаки поврзани со повеќе марки или години</caption>
+            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марки</th><th scope="col">Години</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
+            <tbody>${conflicts.map((car) => `<tr>
+              <td>${plateButton(car.plate)}</td>
+              <td>${listText([...car.brands], 4)}</td>
+              <td>${listText([...car.years], 4)}</td>
+              <td class="num">${car.records.length}</td>
+              <td class="num">${car.institutions.size}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>`
+      : '<div class="empty">Нема пронајдени конфликтни ознаки.</div>';
+
+    const gaps = [
+      ['Година', missingYear, 'Возраста на возилото не може да се провери'],
+      ['Марка', missingBrand, 'Идентитетот на моделот не е познат'],
+      ['Начин на користење', missingUsage, 'Нема евидентиран начин на користење'],
+      ['Правен основ', missingBasis, 'Нема евидентиран документ'],
+      ['Лимит на гориво', missingLimit, 'Нема евидентиран лимит'],
+      ['Одобрува', missingApprover, 'Нема евидентирано лице за одобрување'],
+    ];
+    document.getElementById('quality-gaps').innerHTML = gaps.map(([label, count, note]) => {
+      const pct = Math.round((count / total) * 100);
+      return `<div class="gap-row">
+        <div><strong>${esc(label)}</strong><span class="muted">${esc(note)}</span></div>
+        <div class="gap-meter"><span style="width:${Math.max(2, pct)}%"></span></div>
+        <div class="gap-value">${num(count)} <span class="muted">(${pct}%)</span></div>
+      </div>`;
+    }).join('');
+
+    const groups = state.institutions
+      .filter((inst) => inst.unassigned.length)
+      .sort((a, b) => b.unassigned.length - a.unassigned.length);
+
+    document.getElementById('quality-unassigned').innerHTML = groups.length
+      ? `<div class="table-wrap tall">
+          <table class="data-table">
+            <caption class="sr-only">Институции со записи без регистарска табличка</caption>
+            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Записи без табличка</th><th scope="col">Примери</th></tr></thead>
+            <tbody>${groups.map((inst) => {
+              const examples = uniq(inst.unassigned.flatMap((rec) => rec.names)).slice(0, 3);
+              return `<tr>
+                <td>${instButton(inst.name)}</td>
+                <td class="num">${inst.unassigned.length}</td>
+                <td>${examples.length ? chips(examples, 3) : '<span class="muted">Нема имиња на корисници</span>'}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>`
+      : '<div class="empty">Нема записи без регистарска табличка.</div>';
+
+    const conflictPct = Math.round((conflicts.length / state.cars.length) * 100);
+    document.getElementById('quality-notes').innerHTML = `<ul>
+      <li>Возила се бројат по единствени ознаки во формат <code>XX-####-XX</code>. ${num(noPlate)} од ${num(total)} ${plural(total, 'запис', 'записи', 'записи')} (${Math.round((noPlate / total) * 100)}%) немаат регистрација и не се вклучени во бројот на возила.</li>
+      <li>${countLabel(allVehicles, 'запис', 'записи', 'записи')} велат <em>сите возила</em>. Тие се чуваат на ниво на институција, а не како конкретно возило.</li>
+      <li>${countLabel(conflicts.length, 'ознака', 'ознаки', 'ознаки')} (${conflictPct}% од ${num(state.cars.length)}) се поврзани со повеќе марки или години. Ова често доаѓа од споени ќелии во изворот; проверете пред да ги третирате како едно возило.</li>
+      <li>${cross.length ? `${countLabel(cross.length, 'ознака', 'ознаки', 'ознаки')} се појавуваат под повеќе институции.` : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.'}</li>
+      <li>Годината недостасува во ${num(missingYear)} записи (${Math.round((missingYear / total) * 100)}%), а марката во ${num(missingBrand)} (${Math.round((missingBrand / total) * 100)}%). Затоа анализата на возила се базира на регистарски ознаки.</li>
+      <li>Бројот на возачи користи различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број луѓе.</li>
+    </ul>`;
+  }
+
+  /* ---------- рутирање ---------- */
+
+  function parseRoute() {
+    const raw = location.hash.replace(/^#\/?/, '');
+    const [pathPart, queryPart = ''] = raw.split('?');
+    const segments = pathPart.split('/').filter(Boolean).map((part) => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return part;
+      }
+    });
+    return { segments, params: new URLSearchParams(queryPart) };
+  }
+
+  function navigate(path) {
+    const target = `#${path.startsWith('/') ? path : `/${path}`}`;
+    if (location.hash === target) {
+      route();
+    } else {
+      location.hash = target;
+    }
+  }
+
+  function setTitle(section) {
+    const title = `${section} · Регистар на службени возила на РС Македонија`;
+    document.title = title;
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title);
+  }
+
+  function setDescription(description) {
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description);
+  }
+
+  function setCanonicalUrl() {
+    const base = `${location.origin}${location.pathname}`;
+    const image = new URL('og-image.png', base).href;
+    const canonical = document.getElementById('canonical-link');
+    if (canonical) canonical.href = base;
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', base);
+    document.querySelector('meta[property="og:image"]')?.setAttribute('content', image);
+    document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', image);
+  }
+
+  function setTheme(theme, persist = false) {
+    const light = theme === 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+      const label = light ? 'Вклучи темна тема' : 'Вклучи светла тема';
+      toggle.setAttribute('aria-label', label);
+      toggle.setAttribute('title', label);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', light ? '#f4f7fb' : '#0b1220');
+    if (persist) {
+      try {
+        localStorage.setItem('theme', light ? 'light' : 'dark');
+      } catch (error) {}
+    }
+  }
+
+  function initTheme() {
+    const toggle = document.getElementById('theme-toggle');
+    const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    setTheme(current);
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        setTheme(next, true);
+      });
+    }
+  }
+
+  function showView(name) {
+    const changed = currentView !== name;
+    document.querySelectorAll('.view').forEach((view) => {
+      view.classList.toggle('hidden', view.id !== `view-${name}`);
+    });
+    document.querySelectorAll('#tabs .tab').forEach((tab) => {
+      const active = tab.dataset.view === name;
+      tab.classList.toggle('active', active);
+      if (active) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+
+    if (changed) {
+      currentView = name;
+      const view = document.getElementById(`view-${name}`);
+      const heading = view?.querySelector('h2');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
+  function openCarDialog() {
+    const dialog = document.getElementById('car-dialog');
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function route() {
+    const { segments, params } = parseRoute();
+    const page = segments[0] || 'overview';
+    const searchPanel = document.getElementById('search-panel');
+    const dialog = document.getElementById('car-dialog');
+
+    if (page !== 'search') searchPanel.classList.add('hidden');
+    if (page !== 'car' && dialog.open) dialog.close();
+
+    if (page === 'institution') {
+      showView('institutions');
+      showInstitutionRoute(segments[1] || '');
+      setTitle(segments[1] ? `Институција: ${segments[1]}` : 'Институции');
+      setDescription(segments[1]
+        ? `Службени возила и овластени возачи во ${segments[1]}.`
+        : 'Список на институции со службени возила и овластени возачи.');
+    } else if (page === 'institutions') {
+      const legacyQuery = params.get('q');
+      if (legacyQuery) {
+        navigate(`/search?q=${encodeURIComponent(legacyQuery)}`);
+        return;
+      }
+      showInstitutionIndex();
+      showView('institutions');
+      setTitle('Институции');
+      setDescription('Список на институции со број на службени возила, записи и овластени возачи.');
+    } else if (page === 'car') {
+      if (!segments[1]) {
+        navigate('/');
+        return;
+      }
+      if (!currentView) showView('overview');
+      renderCarRoute(segments[1]);
+      openCarDialog();
+      setTitle(currentCarPlate ? `Профил на возило ${currentCarPlate}` : 'Профил на возило');
+      setDescription(currentCarPlate
+        ? `Профил на службено возило ${currentCarPlate}: институција, марка, користење, лимити и овластени возачи.`
+        : 'Профил на службено возило по регистарска ознака.');
+    } else if (page === 'search') {
+      searchQuery = params.get('q') || '';
+      const input = document.getElementById('global-search');
+      if (input.value !== searchQuery) input.value = searchQuery;
+      if (!currentView) showView('overview');
+      searchPanel.classList.remove('hidden');
+      renderSearchResults(searchQuery);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      setTitle('Пребарување');
+      setDescription(searchQuery
+        ? `Резултати од пребарување за „${searchQuery}“ во регистарот на службени возила.`
+        : 'Обединето пребарување на институции, возила, корисници и функции.');
+      const heading = document.getElementById('search-panel-title');
+      if (heading) heading.focus({ preventScroll: true });
+    } else if (page === 'vehicles') {
+      showView('vehicles');
+      renderVehicles();
+      setTitle('Возила');
+      setDescription('Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци.');
+    } else if (page === 'brands') {
+      showView('brands');
+      renderBrands();
+      setTitle('Марки');
+      setDescription('Најчести марки по институција и вкупно во регистарот на службени возила.');
+    } else if (page === 'quality') {
+      showView('quality');
+      setTitle('Квалитет на податоци');
+      setDescription('Преглед на квалитетот на податоците: записи без регистарска табличка, празни полиња и конфликтни ознаки.');
+    } else {
+      showView('overview');
+      setTitle('Преглед');
+      setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК.');
+    }
+
+    if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
+      const heading = document.querySelector(`#view-${page} .view-head h2`);
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+    }
+    focusAfterRoute = false;
+  }
+
+  /* ---------- настани ---------- */
+
+  function fillDatalist() {
+    const values = uniq([
+      ...state.plates,
+      ...state.institutions.map((inst) => inst.name),
+      ...state.brands.map((entry) => entry.brand),
+    ]);
+    datalistValues = new Set(values);
+    document.getElementById('plate-list').innerHTML = values
+      .map((value) => `<option value="${esc(value)}"></option>`)
+      .join('');
+  }
+
+  function sortNumber(value) {
+    const normalized = value.replace(/\s/g, '').replace(/%/g, '');
+    if (/^-?\d+(?:[.,]\d+)?$/.test(normalized)) {
+      return Number(normalized.replace(',', '.'));
+    }
+    return null;
+  }
+
+  function resetTableSort(table) {
+    table.querySelectorAll('th[aria-sort]').forEach((th) => {
+      th.setAttribute('aria-sort', 'none');
+      const indicator = th.querySelector('.sort-indicator');
+      if (indicator) indicator.textContent = '';
+    });
+    delete table.dataset.sortIndex;
+  }
+
+  function enableTableSorting(table) {
+    if (table.dataset.sortReady === '1') return;
+    const headerRow = table.tHead?.rows[0];
+    const tbody = table.tBodies[0];
+    if (!headerRow || !tbody) return;
+    table.dataset.sortReady = '1';
+
+    [...headerRow.cells].forEach((cell) => {
+      const label = cell.textContent.replace(/\s+/g, ' ').trim();
+      if (!label || label === 'Профил' || cell.colSpan > 1) return;
+
+      const content = cell.innerHTML;
+      cell.innerHTML = `<button class="sort-button" type="button" aria-label="Сортирај по ${esc(label)}">${content}<span class="sort-indicator" aria-hidden="true"></span></button>`;
+      cell.setAttribute('aria-sort', 'none');
+      const button = cell.querySelector('.sort-button');
+
+      button.addEventListener('click', () => {
+        const headerCells = [...headerRow.cells];
+        const index = headerCells.indexOf(cell);
+        const direction = cell.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+        headerCells.forEach((th) => {
+          th.setAttribute('aria-sort', 'none');
+          const indicator = th.querySelector('.sort-indicator');
+          if (indicator) indicator.textContent = '';
+        });
+        cell.setAttribute('aria-sort', direction);
+        table.dataset.sortIndex = String(index);
+        const indicator = cell.querySelector('.sort-indicator');
+        if (indicator) indicator.textContent = direction === 'ascending' ? '▲' : '▼';
+
+        const multiplier = direction === 'ascending' ? 1 : -1;
+        const rows = [...tbody.rows];
+        rows.sort((a, b) => {
+          const aCell = a.cells[index];
+          const bCell = b.cells[index];
+          const aText = (aCell?.dataset.sortValue || aCell?.textContent || '').replace(/\s+/g, ' ').trim();
+          const bText = (bCell?.dataset.sortValue || bCell?.textContent || '').replace(/\s+/g, ' ').trim();
+          const aNumber = sortNumber(aText);
+          const bNumber = sortNumber(bText);
+          if (aNumber !== null && bNumber !== null) return multiplier * (aNumber - bNumber);
+          if (aNumber !== null) return -1;
+          if (bNumber !== null) return 1;
+          if (!aText && bText) return 1;
+          if (aText && !bText) return -1;
+          return multiplier * aText.localeCompare(bText, 'mk', { numeric: true, sensitivity: 'base' });
+        });
+        tbody.append(...rows);
+      });
+    });
+  }
+
+  function enhanceTables() {
+    document.querySelectorAll('.table-wrap').forEach((wrap) => {
+      if (!wrap.hasAttribute('tabindex')) wrap.setAttribute('tabindex', '0');
+      if (!wrap.hasAttribute('role')) wrap.setAttribute('role', 'group');
+      if (!wrap.hasAttribute('aria-label')) {
+        const caption = wrap.querySelector('caption')?.textContent?.trim();
+        wrap.setAttribute('aria-label', caption || 'Табела');
+      }
+    });
+    document.querySelectorAll('table.data-table').forEach(enableTableSorting);
+  }
+
+  function bindEvents() {
+    const skipLink = document.querySelector('.skip-link');
+    if (skipLink) {
+      skipLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        document.getElementById('main').focus();
+      });
+    }
+
+    const globalSearchInput = document.getElementById('global-search');
+
+    globalSearchInput.addEventListener('input', () => {
+      const value = clean(globalSearchInput.value);
+      if (value && datalistValues.has(value)) {
+        document.getElementById('global-search-form').requestSubmit();
+      }
+    });
+
+    document.getElementById('global-search-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = clean(globalSearchInput.value);
+      if (!location.hash.startsWith('#/search')) searchReturnHash = location.hash || '#/';
+      navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+    });
+
+    const closeSearchButton = document.getElementById('close-search-panel');
+    if (closeSearchButton) {
+      closeSearchButton.addEventListener('click', () => {
+        const target = searchReturnHash && searchReturnHash !== location.hash ? searchReturnHash : '#/';
+        focusAfterRoute = true;
+        navigate(target.replace(/^#/, ''));
+      });
+    }
+
+    const dialog = document.getElementById('car-dialog');
+    const closeDialogButton = document.getElementById('close-car-dialog');
+    if (dialog) {
+      if (closeDialogButton) closeDialogButton.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        if (location.hash.startsWith('#/car/')) {
+          const target = dialogReturnHash && !dialogReturnHash.startsWith('#/car/') ? dialogReturnHash : '#/';
+          focusAfterRoute = true;
+          navigate(target.replace(/^#/, ''));
+        }
+      });
+    }
+
+    document.addEventListener('click', (event) => {
+      const more = event.target.closest('.more-link, .chip.more');
+      if (more) {
+        const group = more.closest('.expandable');
+        const rest = group?.querySelector('.expandable-rest');
+        if (rest) {
+          const expand = more.getAttribute('aria-expanded') !== 'true';
+          more.setAttribute('aria-expanded', String(expand));
+          rest.hidden = !expand;
+          more.textContent = expand ? 'Помалку' : more.dataset.moreLabel;
+        }
+      }
+
+      const copy = event.target.closest('#copy-plate');
+      if (copy) {
+        const plate = document.querySelector('.profile-plate')?.textContent?.trim();
+        if (plate && navigator.clipboard) {
+          navigator.clipboard.writeText(plate).then(() => {
+            copy.textContent = 'Копирано';
+            setTimeout(() => { copy.textContent = 'Копирај ознака'; }, 1200);
+          }).catch(() => {});
+        }
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const nextHash = location.hash || '#/';
+      if (nextHash.startsWith('#/car/') && !previousHash.startsWith('#/car/')) {
+        dialogReturnHash = previousHash || '#/';
+      }
+      if (
+        nextHash.startsWith('#/search') &&
+        !previousHash.startsWith('#/search') &&
+        !previousHash.startsWith('#/car/')
+      ) {
+        searchReturnHash = previousHash || '#/';
+      }
+      previousHash = nextHash;
+      route();
+    });
+  }
+
+  async function init() {
+    initTheme();
+    setCanonicalUrl();
+    try {
+      const response = await fetch('data.csv', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const rows = parseCSV(await response.text());
+      if (!rows.length) throw new Error('data.csv не содржи записи');
+
+      buildData(rows);
+      fillDatalist();
+      renderOverview();
+      renderInstitutionTable();
+      renderQuality();
+      bindEvents();
+      enhanceTables();
+
+      new MutationObserver(() => enhanceTables()).observe(document.body, { childList: true, subtree: true });
+
+      document.getElementById('loading').classList.add('hidden');
+
+      if (!location.hash) history.replaceState(null, '', '#/');
+      route();
+    } catch (error) {
+      document.getElementById('loading').classList.add('hidden');
+      const box = document.getElementById('error');
+      box.classList.remove('hidden');
+      box.innerHTML = `Не можев да ги вчитам податоците <code>data.csv</code> (${esc(error.message)}).<br>
+        Ако датотеката е отворена директно, стартувајте локален сервер во папката <code>app</code>:
+        <code>python3 -m http.server 8000</code>, потоа отворете <code>http://localhost:8000</code>.`;
+    }
+  }
+
+  init();
+})();

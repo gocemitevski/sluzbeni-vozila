@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="mk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Регистар на службени возила на Република Северна Македонија, подготвен од податоци на Државната комисија за спречување на корупцијата.">
+  <meta name="author" content="Државна комисија за спречување на корупцијата">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="geo.region" content="MK">
+  <meta name="geo.placename" content="Република Северна Македонија">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b1220">
+  <title>Регистар на службени возила на РС Македонија</title>
+  <link rel="canonical" id="canonical-link" href="./">
+  <link rel="alternate" hreflang="mk" href="./">
+  <link rel="alternate" hreflang="x-default" href="./">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="mk_MK">
+  <meta property="og:site_name" content="Регистар на службени возила на РС Македонија">
+  <meta property="og:title" content="Регистар на службени возила на РС Македонија">
+  <meta property="og:description" content="Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од Државната комисија за спречување на корупцијата.">
+  <meta property="og:url" content="./">
+  <meta property="og:image" content="./og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Регистар на службени возила на Република Северна Македонија">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Регистар на службени возила на РС Македонија">
+  <meta name="twitter:description" content="Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК.">
+  <meta name="twitter:image" content="./og-image.png">
+  <meta name="twitter:image:alt" content="Регистар на службени возила на Република Северна Македонија">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Регистар на службени возила на РС Македонија",
+          "inLanguage": "mk",
+          "description": "Регистар на службени возила на Република Северна Македонија, подготвен од податоци на Државната комисија за спречување на корупцијата.",
+          "spatialCoverage": {
+            "@type": "Country",
+            "name": "Република Северна Македонија"
+          },
+          "creator": {
+            "@type": "Organization",
+            "name": "Државна комисија за спречување на корупцијата",
+            "url": "https://dksk.mk/"
+          }
+        },
+        {
+          "@type": "Dataset",
+          "name": "Нормализирани податоци за службени возила",
+          "inLanguage": "mk",
+          "description": "Податоци за службени возила, институции и овластени возачи во Република Северна Македонија.",
+          "spatialCoverage": {
+            "@type": "Country",
+            "name": "Република Северна Македонија"
+          },
+          "creator": {
+            "@type": "Organization",
+            "name": "Државна комисија за спречување на корупцијата",
+            "url": "https://dksk.mk/"
+          },
+          "isAccessibleForFree": true
+        }
+      ]
+    }
+  </script>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#f4f7fb');
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Прескокни до содржината</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">MK</div>
+        <div>
+          <h1><a href="#/">Регистар на службени возила на РС Македонија</a></h1>
+          <p class="tagline">Според податоци од Државната комисија за спречување на корупцијата</p>
+        </div>
+      </div>
+      <div class="header-side">
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Смени тема" title="Смени тема">
+          <svg class="theme-icon theme-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/>
+          </svg>
+          <svg class="theme-icon theme-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278M4.858 1.311A7.27 7.27 0 0 0 1.025 7.71c0 4.02 3.279 7.276 7.319 7.276a7.32 7.32 0 0 0 5.205-2.162q-.506.063-1.029.063c-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-band">
+    <div class="wrap nav-band-inner">
+      <nav class="tabs" id="tabs" aria-label="Главна навигација">
+        <a class="tab tab-home active" href="#/" data-view="overview" aria-current="page" aria-label="Преглед" title="Преглед">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4z"/>
+          </svg>
+        </a>
+        <a class="tab" href="#/institutions" data-view="institutions">Институции</a>
+        <a class="tab" href="#/vehicles" data-view="vehicles">Возила</a>
+        <a class="tab" href="#/brands" data-view="brands">Марки</a>
+        <a class="tab" href="#/quality" data-view="quality">Квалитет на податоци</a>
+      </nav>
+      <form id="global-search-form" class="search-row nav-search" role="search">
+        <label class="sr-only" for="global-search">Пребарај во регистарот</label>
+        <input id="global-search" type="search" list="plate-list" placeholder="Институција, регистрација или корисник…" autocomplete="off" aria-describedby="search-hint">
+        <button class="btn primary" type="submit">Пребарај</button>
+        <p id="search-hint" class="sr-only">Едно пребарување за институции, возила, корисници и функции.</p>
+        <datalist id="plate-list"></datalist>
+      </form>
+    </div>
+  </div>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section id="search-panel" class="search-panel hidden" aria-labelledby="search-panel-title">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 id="search-panel-title" tabindex="-1">Резултати од пребарување</h2>
+            <p id="search-summary" class="search-summary" role="status" aria-live="polite"></p>
+          </div>
+          <button class="btn small" id="close-search-panel" type="button">Затвори</button>
+        </div>
+        <div id="search-results"></div>
+      </div>
+    </section>
+
+    <noscript>
+      <div class="notice">Оваа апликација бара JavaScript. Нормализираните податоци се достапни во <a href="data.csv">data.csv</a>.</div>
+    </noscript>
+
+    <div id="loading" class="notice" role="status">Се вчитуваат податоците…</div>
+    <div id="error" class="notice error hidden" role="alert"></div>
+
+    <section id="view-overview" class="view">
+      <div class="view-head">
+        <div>
+          <h2>Возен парк</h2>
+          <p class="muted">Возила на државни органи, органи на локалната самоуправа, јавни претпријатија или други правни лица што располагаат со државен капитал</p>
+        </div>
+      </div>
+
+      <div class="overview-summary">
+        <div id="overview-kpis" class="kpis"></div>
+
+        <div class="card answers-card">
+          <div class="card-head">
+            <div>
+              <h3>Клучни одговори</h3>
+              <p class="muted">Најважните факти за институциите, возилата и одговорноста</p>
+            </div>
+          </div>
+          <dl class="facts" id="key-answers"></dl>
+        </div>
+      </div>
+
+      <div class="grid two equal">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Возила по институција</h3>
+              <p class="muted">Првите 15 по единствени регистарски ознаки</p>
+            </div>
+          </div>
+          <div id="top-institutions" class="bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Најчести марки</h3>
+              <p class="muted">По единствени регистарски ознаки</p>
+            </div>
+          </div>
+          <div id="overview-brands" class="bars"></div>
+        </div>
+      </div>
+
+      <div class="grid two equal">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Најсподелувани возила</h3>
+              <p class="muted">Кликнете на ознака за да отворите профил</p>
+            </div>
+          </div>
+          <div id="top-shared" class="mini-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Што покажуваат податоците</h3>
+              <p class="muted">Краток преглед пред да истражите подетално</p>
+            </div>
+          </div>
+          <div id="overview-notes" class="notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-institutions" class="view hidden">
+      <div id="institution-index">
+        <div class="view-head">
+          <div>
+            <h2>Институции</h2>
+            <p class="muted" id="institutions-summary" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="institutions-table">
+            <caption class="sr-only">Институции со број на возила, записи, имиња на возачи, возила 24/7, записи без регистарска табличка и возила без возач</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Институција</th>
+                  <th scope="col" class="num">Возила</th>
+                  <th scope="col" class="num">Записи</th>
+                  <th scope="col" class="num">Имиња на возачи</th>
+                  <th scope="col" class="num">Возила 24/7</th>
+                  <th scope="col" class="num">Без табличка</th>
+                  <th scope="col" class="num">Без возач</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="institution-detail" class="hidden"></div>
+    </section>
+
+    <section id="view-vehicles" class="view hidden">
+      <div class="view-head">
+        <div>
+          <h2>Возила</h2>
+          <p class="muted" id="vehicles-summary" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="vehicles-table">
+          <caption class="sr-only">Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци</caption>
+          <thead>
+            <tr>
+              <th scope="col">Регистрација</th>
+              <th scope="col">Марка</th>
+              <th scope="col">Модел</th>
+              <th scope="col">Година</th>
+              <th scope="col">Институција</th>
+              <th scope="col" class="num">Возачи</th>
+              <th scope="col">24/7</th>
+              <th scope="col">Трошоци</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-brands" class="view hidden">
+      <div class="view-head">
+        <div>
+          <h2>Марки</h2>
+          <p class="muted">Најчести марки по институција и вкупно во регистарот.</p>
+        </div>
+      </div>
+
+      <div id="brand-kpis" class="kpis"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Најчести марки</h3>
+            <p class="muted">По единствени регистарски ознаки</p>
+          </div>
+        </div>
+        <div id="brand-bars" class="bars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Најчеста марка по институција</h3>
+            <p class="muted">Само возила со евидентирана марка</p>
+          </div>
+        </div>
+        <div id="brand-institutions"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Сите марки</h3>
+            <p class="muted">Возила, институции, возачи и податоци за трошоци</p>
+          </div>
+        </div>
+        <div id="brand-table"></div>
+      </div>
+    </section>
+
+    <section id="view-quality" class="view hidden">
+      <div class="view-head">
+        <div>
+          <h2>Квалитет на податоци</h2>
+          <p class="muted">Што е сигурно, што недостасува и каде една ознака може да претставува повеќе возила.</p>
+        </div>
+      </div>
+
+      <div id="quality-kpis" class="kpis"></div>
+
+      <div class="grid two equal">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Ознаки со конфликтен идентитет</h3>
+              <p class="muted">Иста ознака поврзана со повеќе марки или години</p>
+            </div>
+          </div>
+          <div id="quality-conflicts"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Празнини во податоците</h3>
+              <p class="muted">Недостасувачки полиња во нормализираните записи</p>
+            </div>
+          </div>
+          <div id="quality-gaps"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Записи без регистарска табличка</h3>
+            <p class="muted">Овие записи не можат да се поврзат со конкретно возило</p>
+          </div>
+        </div>
+        <div id="quality-unassigned"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Метод и ограничувања</h3>
+          </div>
+        </div>
+        <div id="quality-notes" class="notes"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Регистар на службени возила на Република Северна Македонија според податоци на
+        <a href="https://dksk.mk/" target="_blank" rel="noopener noreferrer">Државната комисија за спречување на корупцијата<span class="sr-only"> (се отвора во нов таб)</span></a>.</p>
+      <p>Секој преглед има постојана врска и може да се сподели.
+        <a href="data.csv" download>Преземи ги нормализираните податоци (CSV)</a>.</p>
+    </div>
+  </footer>
+
+  <dialog id="car-dialog" class="profile-dialog" aria-labelledby="car-dialog-title">
+    <div class="dialog-bar">
+      <h2 id="car-dialog-title">Профил на возило</h2>
+      <button class="btn small" id="close-car-dialog" type="button">Затвори</button>
+    </div>
+    <div id="car-profile"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
