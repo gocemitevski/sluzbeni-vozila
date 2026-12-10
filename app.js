@@ -75,7 +75,7 @@
   }
 
   function plateButton(plate) {
-    return `<a class="plate-link" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}">${esc(plate)}</a>`;
+    return `<a class="plate-link" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
   function instButton(name) {
@@ -818,7 +818,7 @@
     return `<div class="card profile-head">
         <div>
           <div class="eyebrow">Регистарска ознака</div>
-          <h3 class="profile-plate">${esc(car.plate)}</h3>
+          <h3 class="profile-plate"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(car.plate)}</span></h3>
           <p class="profile-sub">${esc(vehicleText(car))}</p>
           <div class="badges">${renderFlags(flags, 10)}</div>
         </div>
@@ -1600,7 +1600,7 @@
 
       const copy = event.target.closest('#copy-plate');
       if (copy) {
-        const plate = document.querySelector('.profile-plate')?.textContent?.trim();
+        const plate = currentCarPlate || document.querySelector('.profile-plate .plate-text')?.textContent?.trim();
         if (plate && navigator.clipboard) {
           navigator.clipboard.writeText(plate).then(() => {
             clearTimeout(copy._copiedTimeout);
