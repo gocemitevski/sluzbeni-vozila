@@ -118,6 +118,11 @@
     return `<span class="badge ${tone}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
   }
 
+  function dkskBadge(car) {
+    if (!car.dkskConflicts || !car.dkskConflicts.size) return '';
+    return ` ${badge('ДКСК', 'warn', 'ДКСК регистарот има различен податок за оваа ознака.')}`;
+  }
+
   function renderFlags(flags, max = 6) {
     if (!flags.length) return '<span class="muted">Нема</span>';
     const shown = flags.slice(0, max).map((f) => badge(f.text, f.tone, f.title)).join('');
@@ -260,6 +265,12 @@
         approver: clean(row.approver),
         fuelSpend: clean(row.fuel_spend_raw),
         privateMonthly: clean(row.private_monthly_raw),
+        dkskStatus: clean(row.dksk_status),
+        dkskMake: clean(row.dksk_make),
+        dkskBrand: clean(row.dksk_brand),
+        dkskModel: clean(row.dksk_model),
+        dkskYear: clean(row.dksk_year),
+        dkskInstitution: clean(row.dksk_institution),
         isRealPlate: PLATE_RE.test(plate),
         isAllVehicles: plate === 'сите возила',
         names: namesFrom(row.user),
@@ -306,6 +317,7 @@
       noBasis: 0,
       noLimit: 0,
       noApprover: 0,
+      dkskConflicts: new Map(),
     });
 
     for (const rec of records) {
@@ -330,6 +342,17 @@
         if (!rec.basis) car.noBasis += 1;
         if (!hasLimit(rec)) car.noLimit += 1;
         if (!rec.approver) car.noApprover += 1;
+        if (rec.dkskStatus === 'conflict' || rec.dkskStatus === 'institution_mismatch') {
+          const key = [rec.dkskStatus, rec.dkskBrand, rec.dkskModel, rec.dkskYear, rec.dkskInstitution].join('|');
+          car.dkskConflicts.set(key, {
+            status: rec.dkskStatus,
+            make: rec.dkskMake,
+            brand: rec.dkskBrand,
+            model: rec.dkskModel,
+            year: rec.dkskYear,
+            institution: rec.dkskInstitution,
+          });
+        }
 
         inst.cars.add(rec.plate);
         if (is247(rec)) inst.has247Cars.add(rec.plate);
@@ -600,6 +623,9 @@
 
   function institutionCarFlags(car, records) {
     const flags = [];
+    if (car.dkskConflicts && car.dkskConflicts.size) {
+      flags.push({ tone: 'warn', text: 'ДКСК', title: 'ДКСК регистарот има различен податок за оваа ознака.' });
+    }
     if (car.brands.size > 1 || car.years.size > 1) {
       flags.push({ tone: 'warn', text: 'повеќе марки', title: 'Истата ознака е поврзана со повеќе марки или години.' });
     }
@@ -710,6 +736,14 @@
 
   function carFlags(car) {
     const flags = [];
+    if (car.dkskConflicts.size) {
+      const hasConflict = [...car.dkskConflicts.values()].some((entry) => entry.status === 'conflict');
+      flags.push({
+        tone: 'warn',
+        text: hasConflict ? 'Различно од ДКСК' : 'ДКСК несовпаѓање',
+        title: 'ДКСК регистарот има различен податок за оваа ознака.',
+      });
+    }
     if (car.brands.size > 1 || car.years.size > 1) {
       flags.push({ tone: 'warn', text: 'конфликтен идентитет', title: 'Оваа ознака е поврзана со повеќе марки или години.' });
     }
@@ -758,6 +792,18 @@
     if (!records.some((rec) => rec.approver)) notes.push('Нема евидентирано лице за одобрување.');
     if (!car.brands.size) notes.push('Марката не е евидентирана.');
     if (!car.years.size) notes.push('Годината не е евидентирана.');
+    if (car.dkskConflicts.size) {
+      for (const entry of car.dkskConflicts.values()) {
+        const label = entry.status === 'conflict' ? 'Различно од ДКСК' : 'ДКСК несовпаѓање';
+        const vehicle = [entry.brand, entry.model].filter(Boolean).join(' ') || entry.make;
+        const value = [
+          vehicle,
+          entry.year ? `(${entry.year})` : '',
+          entry.institution ? `во ${entry.institution}` : '',
+        ].filter(Boolean).join(' ');
+        notes.push(`<strong>${esc(label)}:</strong> ДКСК наведува ${esc(value)}. Оригиналните податоци се задржани.`);
+      }
+    }
     if (!notes.length) notes.push('Нема значајни предупредувања за оваа ознака.');
 
     const driverRows = records.map((rec) => `<tr>
@@ -783,7 +829,6 @@
         ${kpi('Записи за овластување', records.length, 'редови за оваа ознака')}
         ${kpi('Имиња на возачи', car.names.size, 'различни вредности во полето „корисник“')}
         ${kpi('Институции', car.institutions.size, institutions.length === 1 ? 'евидентиран сопственик' : 'споделено меѓу институции')}
-        ${kpi('Начини на користење', usages.length, usages.join(', ') || 'не е евидентирано')}
         ${kpi('Користење 24/7', car.has247 ? 'Да' : 'Не', car.has247 ? 'деноноќно користење' : 'не е означено како 24/7')}
         ${kpi('Без правен основ', car.noBasis, 'записи без правен основ')}
       </div>
@@ -936,7 +981,7 @@
             <caption class="sr-only">Пронајдени возила</caption>
             <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Возачи</th></tr></thead>
             <tbody>${shown.map((car) => `<tr>
-              <td>${plateButton(car.plate)}</td>
+              <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
               <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
               <td>${vehicleModelHtml(car)}</td>
               <td>${car.years.size ? listText([...car.years], 2) : '<span class="muted">Не е евидентирана</span>'}</td>
@@ -985,7 +1030,7 @@
       const yearValues = uniq([...car.years]);
       const institutions = [...car.institutions];
       return `<tr>
-        <td>${plateButton(car.plate)}</td>
+        <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
         <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
         <td>${vehicleModelHtml(car)}</td>
         <td>${yearValues.length ? esc(yearValues.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
@@ -1088,9 +1133,7 @@
 
     document.getElementById('quality-kpis').innerHTML = [
       kpi('Без табличка', noPlate, `${Math.round((noPlate / total) * 100)}% од записите`),
-      kpi('„Сите возила“', allVehicles, 'записи на ниво на институција'),
       kpi('Конфликтни ознаки', conflicts.length, 'повеќе марки или години'),
-      kpi('Повеќе институции', cross.length, 'ознаки под повеќе институции'),
       kpi('Без година', missingYear, 'годината не е позната'),
       kpi('Без марка', missingBrand, 'моделот не е познат'),
       kpi('Без начин на користење', missingUsage, 'нема евидентиран начин'),
@@ -1313,7 +1356,10 @@
     } else if (page === 'search') {
       searchQuery = params.get('q') || '';
       const input = document.getElementById('global-search');
-      if (input.value !== searchQuery) input.value = searchQuery;
+      if (input.value !== searchQuery) {
+        input.value = searchQuery;
+        input.setCustomValidity('');
+      }
       if (!currentView) showView('overview');
       searchPanel.classList.remove('hidden');
       renderSearchResults(searchQuery);
@@ -1341,7 +1387,7 @@
     } else {
       showView('overview');
       setTitle('Преглед');
-      setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК.');
+      setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
 
     if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
@@ -1459,7 +1505,14 @@
 
     const globalSearchInput = document.getElementById('global-search');
 
+    globalSearchInput.addEventListener('invalid', () => {
+      globalSearchInput.setCustomValidity(
+        globalSearchInput.validity.valueMissing ? 'Внесете поим за пребарување.' : '',
+      );
+    });
+
     globalSearchInput.addEventListener('input', () => {
+      globalSearchInput.setCustomValidity('');
       const value = clean(globalSearchInput.value);
       if (value && datalistValues.has(value)) {
         document.getElementById('global-search-form').requestSubmit();
@@ -1469,8 +1522,12 @@
     document.getElementById('global-search-form').addEventListener('submit', (event) => {
       event.preventDefault();
       const query = clean(globalSearchInput.value);
+      if (!query) {
+        globalSearchInput.reportValidity();
+        return;
+      }
       if (!location.hash.startsWith('#/search')) searchReturnHash = location.hash || '#/';
-      navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+      navigate(`/search?q=${encodeURIComponent(query)}`);
     });
 
     const closeSearchButton = document.getElementById('close-search-panel');
