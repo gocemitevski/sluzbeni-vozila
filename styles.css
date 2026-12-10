@@ -376,8 +376,10 @@ main { padding: 28px 0 32px; min-height: 60vh; }
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 22px;
+  margin-bottom: 22px;
 }
 .grid.two.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.two > .card { margin-bottom: 0; }
 
 /* Cards */
 .card {
@@ -1105,6 +1107,18 @@ body.is-loading .skeleton-bar { display: grid; }
 .profile-actions .share-links { gap: 6px; }
 
 /* Responsive */
+@media (max-width: 500px) {
+  .kpis > :last-child:nth-child(odd),
+  .coverage-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc(50% - 7px);
+    justify-self: center;
+  }
+  .coverage-stats > :last-child:nth-child(odd) {
+    width: calc(50% - 8px);
+  }
+}
+
 @media (max-width: 700px) {
   .table-hint { display: block; }
   .sort-button { min-height: 28px; }
