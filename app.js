@@ -100,7 +100,7 @@
 
   function insightCard(href, label, value, note, options = {}) {
     const valueHtml = options.plate
-      ? `<span class="plate-chip"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(value)}</span></span>`
+      ? `<span class="insight-plate"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(value)}</span></span>`
       : esc(value);
     return `<a class="insight-card" href="${esc(href)}">
       <span class="insight-label">${esc(label)}</span>

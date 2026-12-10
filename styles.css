@@ -938,6 +938,38 @@ html[data-theme="light"] .overview-hero::before {
   border-right: 2px solid var(--plate-frame);
 }
 .profile-plate .plate-text { padding: 5px 12px 5px 14px; }
+/* The same mark scaled down for the overview insight card. */
+.insight-plate {
+  display: inline-flex;
+  align-items: stretch;
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--plate-yellow);
+  background: var(--plate-red);
+  border: 1.6px solid var(--plate-frame);
+  border-radius: 3.2px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.insight-plate .plate-band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 18px;
+  padding-bottom: 2.6px;
+  background: var(--plate-blue);
+  color: var(--plate-yellow);
+  font-size: 4.8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  border-right: 1px solid var(--plate-frame);
+}
+.insight-plate .plate-text { padding: 2.6px 6.4px 2.6px 7.4px; }
 .profile-sub { color: var(--muted); font-size: 14px; }
 .profile-head .badges { margin-top: 10px; }
 .profile-actions {
