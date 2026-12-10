@@ -433,6 +433,8 @@ main { padding: 28px 0 32px; min-height: 60vh; }
 
 /* Overview */
 .overview-hero {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   align-items: center;
@@ -443,6 +445,34 @@ main { padding: 28px 0 32px; min-height: 60vh; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+}
+/* Photo: Municipality of Gazi Baba, „Нема повеќе злоупотреба на службените возила“. */
+.overview-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("hero-official-vehicles.webp") left center / cover no-repeat;
+  opacity: 0.34;
+  filter: saturate(0.85) contrast(0.95);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 42%, transparent 80%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 42%, transparent 80%);
+  pointer-events: none;
+}
+.overview-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface) 86%, transparent) 0%,
+    color-mix(in srgb, var(--surface) 55%, transparent) 42%,
+    transparent 78%);
+  pointer-events: none;
+}
+.overview-hero-copy,
+.hero-stats { position: relative; z-index: 1; }
+html[data-theme="light"] .overview-hero::before {
+  opacity: 0.2;
+  filter: grayscale(0.1) saturate(0.7) contrast(0.92);
 }
 .overview-hero h2 { font-size: 30px; line-height: 1.15; }
 .overview-hero-copy p { margin-top: 6px; max-width: 48ch; }
@@ -1043,6 +1073,17 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
   .grid.two,
   .grid.two.equal { grid-template-columns: 1fr; }
   .overview-hero { grid-template-columns: 1fr; gap: 20px; }
+  .overview-hero::before {
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 22%, transparent 52%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 22%, transparent 52%);
+  }
+  .overview-hero::after {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--surface) 88%, transparent) 0%,
+      color-mix(in srgb, var(--surface) 55%, transparent) 32%,
+      transparent 55%);
+  }
   .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .view-head { align-items: flex-start; flex-direction: column; }
   .profile-head { flex-direction: column; }
