@@ -848,14 +848,14 @@
           <div class="card-head"><div><h3>Возило и институции</h3><p class="muted">Што е евидентирано за оваа ознака</p></div></div>
           <dl class="facts">
             <dt>${institutions.length === 1 ? 'Одговорна институција' : 'Одговорни институции'}</dt><dd>${institutions.length ? institutions.map(instButton).join(' ') : '<span class="muted">Не е евидентирано</span>'}</dd>
-            <dt>Марки</dt><dd>${listText(brands, 4)}</dd>
-            <dt>Модели</dt><dd>${listText(models, 4)}</dd>
-            <dt>Години</dt><dd>${listText(years, 4)}</dd>
+            <dt>Марка</dt><dd>${listText(brands, 4)}</dd>
+            <dt>Модел</dt><dd>${listText(models, 4)}</dd>
+            <dt>Година</dt><dd>${listText(years, 4)}</dd>
             <dt>Начин на користење</dt><dd>${chips(usages, 5)}</dd>
             <dt>Лимит на гориво</dt><dd>${listText(limits, 4)}</dd>
             <dt>Евиденција за поминати км</dt><dd>${listText(mileage, 3)}</dd>
             <dt>Патен налог</dt><dd>${listText(travelOrders, 3)}</dd>
-            <dt>Одобрува (одговорно лице)</dt><dd>${listText(approvers, 3)}</dd>
+            <dt>Одобрува</dt><dd>${listText(approvers, 3)}</dd>
             <dt>Потрошено гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
             <dt>Месечен износ за приватно</dt><dd>${listText(privateMonthly, 2)}</dd>
             <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
