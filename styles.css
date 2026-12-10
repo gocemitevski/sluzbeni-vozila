@@ -510,12 +510,13 @@ html[data-theme="light"] .overview-hero::before {
 }
 
 .insight-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px;
   margin-bottom: 22px;
 }
 .insight-card {
+  flex: 1 1 240px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1157,6 +1158,14 @@ body.is-loading .skeleton-bar { display: grid; }
 
 @media (max-width: 560px) {
   .wrap { width: min(100% - 24px, 1220px); }
+  .header-inner { flex-wrap: nowrap; gap: 10px; }
+  .header-side {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    margin-left: auto;
+  }
   h2 { font-size: 21px; }
   .overview-hero { padding: 18px; }
   .overview-hero h2 { font-size: 24px; }
