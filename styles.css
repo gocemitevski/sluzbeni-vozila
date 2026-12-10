@@ -658,17 +658,22 @@ html[data-theme="light"] .overview-hero::before {
   text-align: left;
 }
 .text-link:hover, .plate-link:hover { color: var(--accent-hover-link); text-decoration: underline; }
-.plate-chip {
+.plate-mark {
+  --plate-size: 1em;
   display: inline-flex;
   align-items: stretch;
+  font-size: var(--plate-size);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
   color: var(--plate-yellow);
   background: var(--plate-red);
-  border: 1px solid var(--plate-frame);
-  border-radius: 3px;
+  border: max(1px, calc(var(--plate-size) * 3 / 34)) solid var(--plate-frame);
+  border-radius: calc(var(--plate-size) * 6 / 34);
   overflow: hidden;
+  box-shadow: 0 calc(var(--plate-size) * 2 / 34) calc(var(--plate-size) * 8 / 34) rgba(0, 0, 0, 0.45),
+    0 0 0 max(0.5px, calc(var(--plate-size) / 34)) rgba(255, 255, 255, 0.06);
   font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -677,25 +682,20 @@ html[data-theme="light"] .overview-hero::before {
   background: var(--plate-red-hover);
   text-decoration: none;
 }
-.plate-chip .plate-band {
+.plate-mark .plate-band {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 2.9em;
-  padding-bottom: 0.42em;
+  width: 3.778em;
+  padding-bottom: 0.556em;
   background: var(--plate-blue);
   color: var(--plate-yellow);
-  font-size: 0.36em;
+  font-size: calc(var(--plate-size) * 9 / 34);
   font-weight: 800;
-  letter-spacing: 0;
-  border-right: 1px solid var(--plate-frame);
+  letter-spacing: 0.04em;
+  border-right: max(1px, 0.24em) solid var(--plate-frame);
 }
-.plate-chip .plate-text {
-  display: flex;
-  align-items: center;
-  padding: 0 0.3em 0 0.37em;
-  line-height: 1;
-}
+.plate-mark .plate-text { padding: 0.147em 0.353em 0.147em 0.412em; }
 
 /* Bars */
 .bars { display: flex; flex-direction: column; gap: 8px; }
@@ -909,67 +909,10 @@ html[data-theme="light"] .overview-hero::before {
   text-transform: uppercase;
 }
 .profile-plate {
-  display: inline-flex;
-  align-items: stretch;
-  font-size: 34px;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
+  --plate-size: 34px;
   margin: 6px 0;
-  color: var(--plate-yellow);
-  background: var(--plate-red);
-  border: 3px solid var(--plate-frame);
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
-.profile-plate .plate-band {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 34px;
-  padding-bottom: 5px;
-  background: var(--plate-blue);
-  color: var(--plate-yellow);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  border-right: 2px solid var(--plate-frame);
-}
-.profile-plate .plate-text { padding: 5px 12px 5px 14px; }
-/* The same mark scaled down for the overview insight card. */
-.insight-plate {
-  display: inline-flex;
-  align-items: stretch;
-  font-size: 18px;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  color: var(--plate-yellow);
-  background: var(--plate-red);
-  border: 1.6px solid var(--plate-frame);
-  border-radius: 3.2px;
-  overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.insight-plate .plate-band {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 18px;
-  padding-bottom: 2.6px;
-  background: var(--plate-blue);
-  color: var(--plate-yellow);
-  font-size: 4.8px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  border-right: 1px solid var(--plate-frame);
-}
-.insight-plate .plate-text { padding: 2.6px 6.4px 2.6px 7.4px; }
+.insight-value .plate-mark { --plate-size: 18px; }
 .profile-sub { color: var(--muted); font-size: 14px; }
 .profile-head .badges { margin-top: 10px; }
 .profile-actions {

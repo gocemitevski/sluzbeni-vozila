@@ -75,7 +75,7 @@
   }
 
   function plateButton(plate) {
-    return `<a class="plate-link plate-chip" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
+    return `<a class="plate-link plate-mark" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
   function instButton(name) {
@@ -100,7 +100,7 @@
 
   function insightCard(href, label, value, note, options = {}) {
     const valueHtml = options.plate
-      ? `<span class="insight-plate"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(value)}</span></span>`
+      ? `<span class="plate-mark"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(value)}</span></span>`
       : esc(value);
     return `<a class="insight-card" href="${esc(href)}">
       <span class="insight-label">${esc(label)}</span>
@@ -822,7 +822,7 @@
     return `<div class="card profile-head">
         <div>
           <div class="eyebrow">Регистарска ознака</div>
-          <h3 class="profile-plate"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(car.plate)}</span></h3>
+          <h3 class="profile-plate plate-mark"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(car.plate)}</span></h3>
           <p class="profile-sub">${esc(vehicleText(car))}</p>
           <div class="badges">${renderFlags(flags, 10)}</div>
         </div>
