@@ -1034,6 +1034,12 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
   border-top: 1px solid var(--line);
   max-width: 89ch;
 }
+.site-footer .footer-source {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  max-width: 89ch;
+}
 .footer-inner {
   display: flex;
   flex-wrap: wrap;
