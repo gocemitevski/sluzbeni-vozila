@@ -23,7 +23,7 @@
 ## App conventions
 
 - All UI copy is Macedonian; keep it that way.
-- The visual language is the Macedonian plate: red field, yellow characters, blue `NMK` band, black frame.
+- The visual language is the Macedonian plate: red field, yellow characters, blue `NMK` band, black frame. The header and favicon use the red `MK` identity mark; plate marks keep `NMK`.
 - `NMK` is decorative (`aria-hidden`); accessible names and copied/shared values must contain only the plate (e.g. `SK-0742-AG`).
 - Dark theme is the default; the light theme must keep working. Fonts are local PT Sans; no external CDNs.
 - The hero photo is credited to the Municipality of Gazi Baba; do not replace it with an unlicensed image. Favicon and Open Graph image are checked-in assets generated separately, not at build time.
