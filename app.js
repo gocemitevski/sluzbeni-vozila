@@ -822,7 +822,17 @@
           <p class="profile-sub">${esc(vehicleText(car))}</p>
           <div class="badges">${renderFlags(flags, 10)}</div>
         </div>
-        <div class="profile-actions"><button class="btn" type="button" id="copy-plate">Копирај ознака</button></div>
+        <div class="profile-actions">
+          <button class="icon-button small" type="button" id="copy-plate" aria-label="Копирај ознака" title="Копирај ознака">
+            <svg class="copy-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/>
+            </svg>
+            <svg class="copied-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/>
+            </svg>
+          </button>
+          <div class="share-links" id="car-share-links" role="group" aria-label="Сподели го возилото"></div>
+        </div>
       </div>
 
       <div class="kpis">
@@ -912,6 +922,9 @@
     currentCarPlate = car.plate;
     profile.classList.remove('hidden');
     profile.innerHTML = renderCarProfile(car);
+    const pageShareLinks = document.getElementById('page-share-links');
+    const carShareLinks = document.getElementById('car-share-links');
+    if (pageShareLinks && carShareLinks) carShareLinks.innerHTML = pageShareLinks.innerHTML;
     const heading = profile.querySelector('.profile-plate');
     if (heading) {
       heading.setAttribute('tabindex', '-1');
@@ -1251,6 +1264,21 @@
     document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', image);
   }
 
+  function updateShareLinks() {
+    const url = location.href;
+    const title = document.title;
+    const targets = {
+      x: `https://x.com/intent/post?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
+      bluesky: `https://bsky.app/intent/compose?text=${encodeURIComponent(`${title} ${url}`)}`,
+    };
+    document.querySelectorAll('[data-share]').forEach((link) => {
+      const target = targets[link.dataset.share];
+      if (target) link.href = target;
+    });
+  }
+
   function setTheme(theme, persist = false) {
     const light = theme === 'light';
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
@@ -1389,6 +1417,8 @@
       setTitle('Преглед');
       setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
+
+    updateShareLinks();
 
     if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
       const heading = document.querySelector(`#view-${page} .view-head h2`);
@@ -1573,8 +1603,15 @@
         const plate = document.querySelector('.profile-plate')?.textContent?.trim();
         if (plate && navigator.clipboard) {
           navigator.clipboard.writeText(plate).then(() => {
-            copy.textContent = 'Копирано';
-            setTimeout(() => { copy.textContent = 'Копирај ознака'; }, 1200);
+            clearTimeout(copy._copiedTimeout);
+            copy.classList.add('copied');
+            copy.setAttribute('aria-label', 'Копирано');
+            copy.title = 'Копирано';
+            copy._copiedTimeout = setTimeout(() => {
+              copy.classList.remove('copied');
+              copy.setAttribute('aria-label', 'Копирај ознака');
+              copy.title = 'Копирај ознака';
+            }, 1200);
           }).catch(() => {});
         }
       }
@@ -1600,6 +1637,7 @@
   async function init() {
     initTheme();
     setCanonicalUrl();
+    updateShareLinks();
     try {
       const response = await fetch('data.csv', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
