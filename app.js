@@ -1054,7 +1054,7 @@
         <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
         <td>${vehicleModelHtml(car)}</td>
         <td>${yearValues.length ? esc(yearValues.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
-        <td>${institutions.map((name) => instButton(name)).join(' · ')}</td>
+        <td><span class="cell-clamp">${institutions.map((name) => instButton(name)).join(' · ')}</span></td>
         <td class="num">${car.names.size}</td>
         <td>${car.has247 ? 'Да' : 'Не'}</td>
         <td>${car.hasCost ? 'Да' : 'Не'}</td>
