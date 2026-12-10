@@ -75,7 +75,7 @@
   }
 
   function plateButton(plate) {
-    return `<a class="plate-link" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
+    return `<a class="plate-link plate-chip" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
   function instButton(name) {
@@ -98,10 +98,13 @@
     </div>`;
   }
 
-  function insightCard(href, label, value, note) {
+  function insightCard(href, label, value, note, options = {}) {
+    const valueHtml = options.plate
+      ? `<span class="plate-chip"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(value)}</span></span>`
+      : esc(value);
     return `<a class="insight-card" href="${esc(href)}">
       <span class="insight-label">${esc(label)}</span>
-      <strong class="insight-value">${esc(value)}</strong>
+      <strong class="insight-value">${valueHtml}</strong>
       <span class="insight-note">${esc(note)}</span>
     </a>`;
   }
@@ -516,6 +519,7 @@
         'Најсподелено возило',
         mostSharedCar.plate,
         `${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
+        { plate: true },
       ));
     }
     if (topBrand) {

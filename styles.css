@@ -658,7 +658,7 @@ html[data-theme="light"] .overview-hero::before {
   text-align: left;
 }
 .text-link:hover, .plate-link:hover { color: var(--accent-hover-link); text-decoration: underline; }
-.plate-link {
+.plate-chip {
   display: inline-flex;
   align-items: stretch;
   color: var(--plate-yellow);
@@ -677,20 +677,20 @@ html[data-theme="light"] .overview-hero::before {
   background: var(--plate-red-hover);
   text-decoration: none;
 }
-.plate-link .plate-band {
+.plate-chip .plate-band {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 14px;
-  padding-bottom: 2px;
+  width: 2.9em;
+  padding-bottom: 0.42em;
   background: var(--plate-blue);
   color: var(--plate-yellow);
-  font-size: 4.8px;
+  font-size: 0.36em;
   font-weight: 800;
   letter-spacing: 0;
   border-right: 1px solid var(--plate-frame);
 }
-.plate-link .plate-text { padding: 2px 4px 2px 5px; }
+.plate-chip .plate-text { padding: 0.15em 0.3em 0.15em 0.37em; }
 
 /* Bars */
 .bars { display: flex; flex-direction: column; gap: 8px; }
