@@ -832,7 +832,7 @@
           entry.year ? `(${entry.year})` : '',
           entry.institution ? `во ${entry.institution}` : '',
         ].filter(Boolean).join(' ');
-        notes.push(`<strong>${esc(label)}:</strong> ДКСК наведува ${esc(value)}. Оригиналните податоци се задржани.`);
+        notes.push(`<strong>${esc(label)}:</strong> ДКСК наведува ${esc(value)}. Оригиналните податоци од data.gov.mk се задржани.`);
       }
     }
     if (!notes.length) notes.push('Нема значајни предупредувања за оваа ознака.');
