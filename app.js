@@ -1296,7 +1296,7 @@
   }
 
   function setTitle(section) {
-    const title = `${section} · Регистар на службени возила на РС Македонија`;
+    const title = `${section} - Регистар на службени возила на РС Македонија`;
     document.title = title;
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title);

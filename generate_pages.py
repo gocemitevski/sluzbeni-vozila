@@ -170,14 +170,14 @@ def main() -> None:
     routes: list[tuple[str, str]] = [("/", "1.0")]
 
     for path, (title, description) in MAIN_PAGES.items():
-        full_title = f"{title} · Регистар на службени возила на РС Македонија"
+        full_title = f"{title} - Регистар на службени возила на РС Македонија"
         write_page(path, rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.8"))
 
     institutions = sorted({row["subject"] for row in rows if row.get("subject")})
     for name in institutions:
         path = f"/institution/{institution_slug(name)}"
-        full_title = f"Институција: {name} · Регистар на службени возила на РС Македонија"
+        full_title = f"Институција: {name} - Регистар на службени возила на РС Македонија"
         description = f"Службени возила и овластени возачи во {name}."
         write_page(path, rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.6"))
@@ -190,7 +190,7 @@ def main() -> None:
         # on-disk name must be the plain plate. The canonical/sitemap URL uses
         # the percent-encoded form.
         path = f"/car/{quote(plate, safe=JS_SAFE)}"
-        full_title = f"Профил на возило {plate} · Регистар на службени возила на РС Македонија"
+        full_title = f"Профил на возило {plate} - Регистар на службени возила на РС Македонија"
         description = (
             f"Профил на службено возило {plate}: институција, марка, "
             "користење, лимити и овластени возачи."
@@ -200,7 +200,7 @@ def main() -> None:
 
     fallback = rewrite(
         template,
-        title="Страницата не е пронајдена · Регистар на службени возила на РС Македонија",
+        title="Страницата не е пронајдена - Регистар на службени возила на РС Македонија",
         description="Страницата не е пронајдена во регистарот на службени возила.",
         path="/",
         robots="noindex,follow",
