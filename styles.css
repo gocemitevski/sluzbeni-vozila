@@ -303,6 +303,7 @@ h2[tabindex="-1"]:focus,
 .icon-button svg { width: 18px; height: 18px; }
 .icon-button .theme-icon { width: 15px; height: 15px; }
 .icon-button .download-icon { width: 16px; height: 16px; }
+.icon-button .github-icon { width: 16px; height: 16px; }
 .icon-button.small { width: 32px; height: 32px; }
 .icon-button.small svg { width: 15px; height: 15px; }
 .icon-button .theme-sun { display: block; }
