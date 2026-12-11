@@ -4,6 +4,7 @@
 (() => {
   'use strict';
 
+  const SITE_URL = 'https://sluzbeni-vozila.gocemitevski.com/';
   const PLATE_RE = /^[A-Z]{2}-\d{2,4}-[A-Z0-9]{2}$/;
   // Totals from the published workbook (CELOSNA TABELA / SUMIRANO), used only
   // to explain why the detailed register differs from the summary sheet.
@@ -1265,7 +1266,7 @@
   }
 
   function setCanonicalUrl() {
-    const base = `${location.origin}${location.pathname}`;
+    const base = SITE_URL;
     const image = new URL('og-image.png', base).href;
     const canonical = document.getElementById('canonical-link');
     if (canonical) canonical.href = base;

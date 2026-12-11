@@ -26,6 +26,7 @@
 - The visual language is the Macedonian plate: red field, yellow characters, blue `NMK` band, black frame. The header and favicon use the red `MK` identity mark; plate marks keep `NMK`.
 - `NMK` is decorative (`aria-hidden`); accessible names and copied/shared values must contain only the plate (e.g. `SK-0742-AG`).
 - Dark theme is the default; the light theme must keep working. Fonts are local PT Sans; no external CDNs.
+- Production origin is `https://sluzbeni-vozila.gocemitevski.com/`; canonical, OG/hreflang and sitemap use it. Routes are still hash-based, so only `/` is indexable until path routing/prerender is added.
 - The hero photo is credited to the Municipality of Gazi Baba; do not replace it with an unlicensed image. Favicon and Open Graph image are checked-in assets generated separately, not at build time.
 - Keep the existing Matomo snippet in `index.html` cookieless (`disableCookies` before `trackPageView`); do not add cookie-based tracking or change analytics without updating `README.md`.
 
