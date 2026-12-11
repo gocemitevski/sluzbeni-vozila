@@ -1322,8 +1322,7 @@
     if (meta) meta.setAttribute('content', indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow');
   }
 
-  function updateShareLinks() {
-    const url = location.href;
+  function updateShareLinks(url = location.href) {
     const title = document.title;
     const targets = {
       x: `https://x.com/intent/post?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
@@ -1543,7 +1542,10 @@
       setRobots(true);
     }
     lastPath = currentRoute();
-    updateShareLinks();
+    const shareUrl = routeIndexable || page === 'search'
+      ? location.href
+      : new URL(canonicalPath, SITE_URL).href;
+    updateShareLinks(shareUrl);
 
     if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
       const heading = document.querySelector(`#view-${page} .view-head h2`);
