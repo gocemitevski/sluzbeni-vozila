@@ -22,7 +22,7 @@ import csv
 import html
 import re
 import shutil
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 from xml.sax.saxutils import escape as xml_escape
@@ -34,8 +34,31 @@ DATA = ROOT / "data.csv"
 SITEMAP = ROOT / "sitemap.xml"
 FALLBACK = ROOT / "404.html"
 JS_SAFE = "!'()*-._~"
-GENERATED_GLOBS = ("*.html", "institution/*.html", "car/*.html")
-KEEP = {"index.html", "404.html"}
+# Files are written as flat ``.html`` routes so GitHub Pages serves them at the
+# extensionless path with HTTP 200 instead of a trailing-slash redirect.
+MAIN_PAGES = {
+    "/institutions": (
+        "Институции",
+        "Список на институции со број на службени возила, записи и овластени возачи.",
+    ),
+    "/vehicles": (
+        "Возила",
+        "Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци.",
+    ),
+    "/brands": (
+        "Марки",
+        "Најчести марки по институција и вкупно во регистарот на службени возила.",
+    ),
+    "/quality": (
+        "Квалитет на податоци",
+        "Преглед на квалитетот на податоците: записи без регистарска табличка, празни полиња и конфликтни ознаки.",
+    ),
+}
+# These directories only ever hold generated pages; remove them on each run so
+# renamed institutions or removed plates do not leave stale routes behind.
+GENERATED_DIRS = ("institution", "car")
+# Leftover directories from the earlier ``foo/index.html`` layout.
+LEGACY_DIRS = ("institutions", "vehicles", "brands", "quality")
 LAST_MOD_SOURCES = (INDEX, ROOT / "app.js", ROOT / "styles.css", DATA, ROOT / "generate_pages.py")
 
 
@@ -55,22 +78,24 @@ def rewrite(
     description_escaped = html.escape(description, quote=True)
     url = route_url(path)
 
-    out = re.sub(r"<title>.*?</title>", f"<title>{title_escaped}</title>", template, count=1, flags=re.S)
+    # Use callables, not replacement strings: a title or description containing
+    # a backslash must not be interpreted as a regex backreference.
+    out = re.sub(r"<title>.*?</title>", lambda _: f"<title>{title_escaped}</title>", template, count=1, flags=re.S)
     out = re.sub(
         r'<meta name="description" content="[^"]*">',
-        f'<meta name="description" content="{description_escaped}">',
+        lambda _: f'<meta name="description" content="{description_escaped}">',
         out,
         count=1,
     )
     out = re.sub(
         r'<meta name="robots" content="[^"]*">',
-        f'<meta name="robots" content="{robots}">',
+        lambda _: f'<meta name="robots" content="{robots}">',
         out,
         count=1,
     )
     out = re.sub(
         r'<link rel="canonical" id="canonical-link" href="[^"]*">',
-        f'<link rel="canonical" id="canonical-link" href="{url}">',
+        lambda _: f'<link rel="canonical" id="canonical-link" href="{url}">',
         out,
         count=1,
     )
@@ -96,7 +121,7 @@ def rewrite(
         )
     out = re.sub(
         r'<meta property="og:url" content="[^"]*">',
-        f'<meta property="og:url" content="{url}">',
+        lambda _: f'<meta property="og:url" content="{url}">',
         out,
         count=1,
     )
@@ -111,7 +136,7 @@ def write_page(route_path: str, content: str) -> None:
 
 
 def institution_slug(name: str) -> str:
-    """Stable short path segment shared with app.js."""
+    """Deterministic short path segment shared with app.js."""
     value = 2166136261
     for byte in name.encode("utf-8"):
         value ^= byte
@@ -120,12 +145,10 @@ def institution_slug(name: str) -> str:
 
 
 def clean_generated() -> None:
-    for glob in GENERATED_GLOBS:
-        for path in ROOT.glob(glob):
-            if path.parent == ROOT and path.name in KEEP:
-                continue
-            path.unlink()
-    for name in ("institutions", "vehicles", "brands", "quality", "institution", "car"):
+    """Remove only files this script owns, never hand-authored HTML."""
+    for route_path in MAIN_PAGES:
+        (ROOT / (route_path.lstrip("/") + ".html")).unlink(missing_ok=True)
+    for name in (*GENERATED_DIRS, *LEGACY_DIRS):
         shutil.rmtree(ROOT / name, ignore_errors=True)
 
 
@@ -142,25 +165,7 @@ def main() -> None:
 
     routes: list[tuple[str, str]] = [("/", "1.0")]
 
-    main_pages = {
-        "/institutions": (
-            "Институции",
-            "Список на институции со број на службени возила, записи и овластени возачи.",
-        ),
-        "/vehicles": (
-            "Возила",
-            "Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци.",
-        ),
-        "/brands": (
-            "Марки",
-            "Најчести марки по институција и вкупно во регистарот на службени возила.",
-        ),
-        "/quality": (
-            "Квалитет на податоци",
-            "Преглед на квалитетот на податоците: записи без регистарска табличка, празни полиња и конфликтни ознаки.",
-        ),
-    }
-    for path, (title, description) in main_pages.items():
+    for path, (title, description) in MAIN_PAGES.items():
         full_title = f"{title} · Регистар на службени возила на РС Македонија"
         write_page(path, rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.8"))
@@ -175,13 +180,18 @@ def main() -> None:
 
     plates = sorted({row["plate"] for row in rows if row.get("plate") and row["plate"] != "сите возила"})
     for plate in plates:
+        if any(sep in plate for sep in ("/", "\\")):
+            raise ValueError(f"Unsafe plate for a filename: {plate!r}")
+        # GitHub Pages decodes the request path before looking up a file, so the
+        # on-disk name must be the plain plate. The canonical/sitemap URL uses
+        # the percent-encoded form.
         path = f"/car/{quote(plate, safe=JS_SAFE)}"
         full_title = f"Профил на возило {plate} · Регистар на службени возила на РС Македонија"
         description = (
             f"Профил на службено возило {plate}: институција, марка, "
             "користење, лимити и овластени возачи."
         )
-        write_page(path, rewrite(template, title=full_title, description=description, path=path))
+        write_page(f"/car/{plate}", rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.5"))
 
     fallback = rewrite(
