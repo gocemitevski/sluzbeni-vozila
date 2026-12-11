@@ -522,10 +522,10 @@
     const topBrand = state.brands[0];
 
     document.getElementById('overview-kpis').innerHTML = [
-      heroStat('Институции', state.institutions.length, `${withCars} со возила`),
-      heroStat('Возила', state.cars.length, `${carsWithBrand} со марка`),
-      heroStat('Записи', totalRecords, `${noPlate} без табличка`),
-      heroStat('Марки', state.brands.length, 'различни производители'),
+      heroStat(plural(state.institutions.length, 'Институција', 'Институции', 'Институции'), state.institutions.length, `${withCars} со возила`),
+      heroStat(plural(state.cars.length, 'Возило', 'Возила', 'Возила'), state.cars.length, `${carsWithBrand} со марка`),
+      heroStat(plural(totalRecords, 'Запис', 'Записи', 'Записи'), totalRecords, `${noPlate} без табличка`),
+      heroStat(plural(state.brands.length, 'Марка', 'Марки', 'Марки'), state.brands.length, plural(state.brands.length, 'различен производител', 'различни производители', 'различни производители')),
     ].join('');
 
     const insights = [];
