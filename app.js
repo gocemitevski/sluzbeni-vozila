@@ -147,7 +147,7 @@
 
   function dkskBadge(car) {
     if (!car.dkskConflicts || !car.dkskConflicts.size) return '';
-    return ` ${badge('ДКСК', 'warn', 'ДКСК регистарот има различен податок за оваа ознака.')}`;
+    return ` ${badge('ДКСК', 'warn', 'Регистарот на ДКСК има различен податок за оваа ознака.')}`;
   }
 
   function renderFlags(flags, max = 6) {
@@ -540,7 +540,7 @@
     if (mostSharedCar) {
       insights.push(insightCard(
         `/car/${encodeURIComponent(mostSharedCar.plate)}`,
-        'Најсподелено возило',
+        'Возило со најмногу возачи',
         mostSharedCar.plate,
         `${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
         { plate: true },
@@ -616,7 +616,10 @@
     const totalCars = state.institutions.reduce((sum, inst) => sum + inst.cars.size, 0);
     const total247 = state.institutions.reduce((sum, inst) => sum + inst.has247Cars.size, 0);
     const totalUnregistered = state.institutions.reduce((sum, inst) => sum + inst.unassigned.length, 0);
-    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} поседува ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} се користат 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} се без регистарска табличка.`;
+    const institutionVerb = plural(state.institutions.length, 'поседува', 'поседуваат', 'поседуваат');
+    const usage247Verb = plural(total247, 'се користи', 'се користат', 'се користат');
+    const unregisteredVerb = plural(totalUnregistered, 'е без', 'се без', 'се без');
+    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} ${institutionVerb} ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} ${usage247Verb} 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} ${unregisteredVerb} регистарска табличка.`;
     document.getElementById('institutions-summary').textContent = summary;
   }
 
@@ -652,7 +655,7 @@
   function institutionCarFlags(car, records) {
     const flags = [];
     if (car.dkskConflicts && car.dkskConflicts.size) {
-      flags.push({ tone: 'warn', text: 'ДКСК', title: 'ДКСК регистарот има различен податок за оваа ознака.' });
+      flags.push({ tone: 'warn', text: 'ДКСК', title: 'Регистарот на ДКСК има различен податок за оваа ознака.' });
     }
     if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
       flags.push({ tone: 'warn', text: 'повеќе марки', title: 'Истата ознака е поврзана со повеќе марки или години.' });
@@ -660,9 +663,9 @@
     if (records.some(is247)) flags.push({ tone: 'info', text: '24/7' });
     if (records.some((rec) => rec.fuelSpend)) flags.push({ tone: 'info', text: 'има трошоци' });
     if (!records.some((rec) => rec.names.length)) flags.push({ tone: 'warn', text: 'нема возач' });
-    if (records.every((rec) => !rec.basis)) flags.push({ tone: 'warn', text: 'нема основ' });
+    if (records.every((rec) => !rec.basis)) flags.push({ tone: 'warn', text: 'нема правен основ' });
     if (records.every((rec) => !rec.approver)) flags.push({ tone: 'warn', text: 'нема одобрувач' });
-    if (records.every((rec) => !hasLimit(rec))) flags.push({ tone: 'warn', text: 'нема лимит' });
+    if (records.every((rec) => !hasLimit(rec))) flags.push({ tone: 'warn', text: 'нема лимит на гориво' });
     return flags;
   }
 
@@ -713,7 +716,7 @@
 
     const unassignedCard = inst.unassigned.length
       ? `<div class="card">
-          <div class="card-head"><div><h3>Записи без регистарска табличка</h3><p class="muted">${countLabel(inst.unassigned.length, 'запис', 'записи', 'записи')} не се поврзани со конкретно возило</p></div></div>
+          <div class="card-head"><div><h3>Записи без регистарска табличка</h3><p class="muted">${countLabel(inst.unassigned.length, 'запис', 'записи', 'записи')} ${plural(inst.unassigned.length, 'не е поврзан', 'не се поврзани', 'не се поврзани')} со конкретно возило</p></div></div>
           <div class="table-wrap tall">
             <table class="data-table">
               <caption class="sr-only">Записи без регистарска табличка за институцијата</caption>
@@ -737,7 +740,7 @@
         ${kpi('Записи', inst.records.length, 'записи')}
         ${kpi('Имиња на возачи', inst.names.size, 'различни вредности во полето „корисник“')}
         ${kpi('Возила 24/7', inst.has247Cars.size, 'користени деноноќно')}
-        ${kpi('Без табличка', inst.unassigned.length, 'не се поврзани со возило')}
+        ${kpi('Без табличка', inst.unassigned.length, plural(inst.unassigned.length, 'не е поврзан со возило', 'не се поврзани со возило', 'не се поврзани со возило'))}
       </div>
 
       <div class="card">
@@ -768,8 +771,8 @@
       const hasConflict = [...car.dkskConflicts.values()].some((entry) => entry.status === 'conflict');
       flags.push({
         tone: 'warn',
-        text: hasConflict ? 'Различно од Регистарот на ДКСК' : 'ДКСК несовпаѓање',
-        title: 'ДКСК регистарот има различен податок за оваа ознака.',
+        text: hasConflict ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со ДКСК',
+        title: 'Регистарот на ДКСК има различен податок за оваа ознака.',
       });
     }
     if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
@@ -814,7 +817,7 @@
       notes.push(`Ознаката се појавува под ${countLabel(car.institutions.size, 'институција', 'институции', 'институции')}. Проверете дали е споделено возило или грешка при внес.`);
     }
     if (car.has247) notes.push('Возилото е евидентирано како користено 24/7.');
-    if (car.names.size > 10) notes.push(`Возило за заедничко користење: ${car.names.size} различни кориснички записи.`);
+    if (car.names.size > 10) notes.push(`Возило за заедничко користење: ${car.names.size} различни корисници.`);
     if (!records.some((rec) => rec.basis)) notes.push('Нема правен основ за ниту едно овластување.');
     if (!records.some(hasLimit)) notes.push('Нема евидентиран лимит на гориво за ниту едно овластување.');
     if (!records.some((rec) => rec.approver)) notes.push('Нема евидентирано лице за одобрување.');
@@ -822,7 +825,7 @@
     if (!car.years.size) notes.push('Годината не е евидентирана.');
     if (car.dkskConflicts.size) {
       for (const entry of car.dkskConflicts.values()) {
-        const label = entry.status === 'conflict' ? 'Различно од Регистарот на ДКСК' : 'ДКСК несовпаѓање';
+        const label = entry.status === 'conflict' ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со ДКСК';
         const vehicle = [entry.brand, entry.model].filter(Boolean).join(' ') || entry.make;
         const value = [
           vehicle,
@@ -883,9 +886,9 @@
             <dt>Лимит на гориво</dt><dd>${listText(limits, 4)}</dd>
             <dt>Евиденција за поминати км</dt><dd>${listText(mileage, 3)}</dd>
             <dt>Патен налог</dt><dd>${listText(travelOrders, 3)}</dd>
-            <dt>Одобрува</dt><dd>${listText(approvers, 3)}</dd>
-            <dt>Потрошено гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
-            <dt>Месечен износ за приватно</dt><dd>${listText(privateMonthly, 2)}</dd>
+            <dt>Одобрувач</dt><dd>${listText(approvers, 3)}</dd>
+            <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
+            <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly, 2)}</dd>
             <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
           </dl>
         </div>
@@ -904,7 +907,7 @@
           <table class="data-table">
             <caption class="sr-only">Овластени возачи за регистарската ознака</caption>
             <thead><tr>
-              <th scope="col">Корисник</th><th scope="col">Функција</th>${car.institutions.size > 1 ? '<th scope="col">Институција</th>' : ''}<th scope="col">Начин на користење</th><th scope="col">Правен основ</th><th scope="col">Одобрува</th>
+              <th scope="col">Корисник</th><th scope="col">Функција</th>${car.institutions.size > 1 ? '<th scope="col">Институција</th>' : ''}<th scope="col">Начин на користење</th><th scope="col">Правен основ</th><th scope="col">Одобрувач</th>
             </tr></thead>
             <tbody>${driverRows}</tbody>
           </table>
@@ -990,7 +993,7 @@
       || [...driver.functions].some((func) => fold(func).includes(ql))
     ));
 
-    summary.textContent = `Пронајдени ${countLabel(institutions.length, 'институција', 'институции', 'институции')}, ${countLabel(cars.length, 'возило', 'возила', 'возила')} и ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')} за „${q}“.`;
+    summary.textContent = `Резултати: ${countLabel(institutions.length, 'институција', 'институции', 'институции')}, ${countLabel(cars.length, 'возило', 'возила', 'возила')} и ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')} за „${q}“.`;
 
     const blocks = [];
 
@@ -1042,7 +1045,7 @@
         <div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Пронајдени корисници</caption>
-            <thead><tr><th scope="col">Корисник</th><th scope="col">Функција(и)</th><th scope="col">Институции</th><th scope="col">Возила</th></tr></thead>
+            <thead><tr><th scope="col">Корисник</th><th scope="col">Функции</th><th scope="col">Институции</th><th scope="col">Возила</th></tr></thead>
             <tbody>${shown.map((driver) => `<tr>
               <td><strong>${esc(driver.name)}</strong></td>
               <td>${chips([...driver.functions], 3)}</td>
@@ -1087,7 +1090,7 @@
     const shared = state.cars.filter((car) => car.shared).length;
     const costCars = state.cars.filter((car) => car.hasCost).length;
     const cars247 = state.cars.filter((car) => car.has247).length;
-    document.getElementById('vehicles-summary').textContent = `Вкупно ${countLabel(state.cars.length, 'возило', 'возила', 'возила')}. ${countLabel(shared, 'споделено возило', 'споделени возила', 'споделени возила')}, ${countLabel(costCars, 'возило со трошоци', 'возила со трошоци', 'возила со трошоци')} и ${countLabel(cars247, 'возило', 'возила', 'возила')} што се користат 24/7.`;
+    document.getElementById('vehicles-summary').textContent = `Вкупно ${countLabel(state.cars.length, 'возило', 'возила', 'возила')}. ${countLabel(shared, 'споделено возило', 'споделени возила', 'споделени возила')}, ${countLabel(costCars, 'возило со трошоци', 'возила со трошоци', 'возила со трошоци')} и ${countLabel(cars247, 'возило', 'возила', 'возила')} со користење 24/7.`;
   }
 
   /* ---------- марки ---------- */
@@ -1153,7 +1156,7 @@
             <tbody>${brandRows}</tbody>
           </table>
         </div>
-        <p class="muted" style="margin-top:10px">Возило со повеќе евидентирани марки се брои во секоја од нив.</p>`
+        <p class="muted" style="margin-top:10px">Возилата со повеќе евидентирани марки се бројат во секоја од нив.</p>`
       : '<div class="empty">Нема евидентирани марки.</div>';
   }
 
@@ -1177,7 +1180,7 @@
       kpi('Без табличка', noPlate, `${Math.round((noPlate / total) * 100)}% од записите`),
       kpi('Конфликтни ознаки', conflicts.length, 'повеќе марки или години'),
       kpi('Без година', missingYear, 'годината не е позната'),
-      kpi('Без марка', missingBrand, 'моделот не е познат'),
+      kpi('Без марка', missingBrand, 'марката не е позната'),
       kpi('Без начин на користење', missingUsage, 'нема евидентиран начин'),
     ].join('');
 
@@ -1199,11 +1202,11 @@
 
     const gaps = [
       ['Година', missingYear, 'Возраста на возилото не може да се провери'],
-      ['Марка', missingBrand, 'Идентитетот на моделот не е познат'],
+      ['Марка', missingBrand, 'Идентитетот на марката не е познат'],
       ['Начин на користење', missingUsage, 'Нема евидентиран начин на користење'],
       ['Правен основ', missingBasis, 'Нема евидентиран документ'],
       ['Лимит на гориво', missingLimit, 'Нема евидентиран лимит'],
-      ['Одобрува', missingApprover, 'Нема евидентирано лице за одобрување'],
+      ['Одобрувач', missingApprover, 'Нема евидентирано лице за одобрување'],
     ];
     document.getElementById('quality-gaps').innerHTML = gaps.map(([label, count, note]) => {
       const pct = Math.round((count / total) * 100);
@@ -1237,14 +1240,14 @@
 
     const conflictPct = Math.round((conflicts.length / state.cars.length) * 100);
     document.getElementById('quality-notes').innerHTML = `<ul>
-      <li>Возила се бројат по единствени ознаки во формат <code>XX-####-XX</code>. ${num(noPlate)} од ${num(total)} ${plural(total, 'запис', 'записи', 'записи')} (${Math.round((noPlate / total) * 100)}%) немаат регистрација и не се вклучени во бројот на возила.</li>
-      <li>${countLabel(allVehicles, 'запис', 'записи', 'записи')} велат <em>сите возила</em>. Тие се чуваат на ниво на институција, а не како конкретно возило.</li>
-      <li>${countLabel(conflicts.length, 'ознака', 'ознаки', 'ознаки')} (${conflictPct}% од ${num(state.cars.length)}) се поврзани со повеќе марки или години. Ова често доаѓа од споени ќелии во изворот; проверете пред да ги третирате како едно возило.</li>
-      <li>${cross.length ? `${countLabel(cross.length, 'ознака', 'ознаки', 'ознаки')} се појавуваат под повеќе институции.` : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.'}</li>
-      <li>Годината недостасува во ${num(missingYear)} записи (${Math.round((missingYear / total) * 100)}%), а марката во ${num(missingBrand)} (${Math.round((missingBrand / total) * 100)}%). Затоа анализата на возила се базира на регистарски ознаки.</li>
+      <li>Возила се бројат по единствени ознаки во формат <code>XX-####-XX</code>. ${num(noPlate)} од ${num(total)} ${plural(total, 'запис', 'записи', 'записи')} (${Math.round((noPlate / total) * 100)}%) ${plural(noPlate, 'нема', 'немаат', 'немаат')} регистрација и ${plural(noPlate, 'не е вклучен', 'не се вклучени', 'не се вклучени')} во бројот на возила.</li>
+      <li>${countLabel(allVehicles, 'запис', 'записи', 'записи')} со вредност <em>сите возила</em>. Ваквите записи се чуваат на ниво на институција, а не како конкретно возило.</li>
+      <li>${countLabel(conflicts.length, 'ознака', 'ознаки', 'ознаки')} (${conflictPct}% од ${num(state.cars.length)}) ${plural(conflicts.length, 'е поврзана', 'се поврзани', 'се поврзани')} со повеќе марки или години. Ова често доаѓа од споени ќелии во изворот; проверете пред да ги третирате како едно возило.</li>
+      <li>${cross.length ? `${countLabel(cross.length, 'ознака', 'ознаки', 'ознаки')} ${plural(cross.length, 'се појавува', 'се појавуваат', 'се појавуваат')} под повеќе институции.` : 'Ниту една ознака не се појавува под повеќе од една институција во овие податоци.'}</li>
+      <li>Годината недостасува во ${num(missingYear)} записи (${Math.round((missingYear / total) * 100)}%), а марката во ${num(missingBrand)} (${Math.round((missingBrand / total) * 100)}%). Затоа анализата на возила се заснова на регистарски ознаки.</li>
       <li>Изворната табела има ${num(SOURCE_STATS.rows)} реда; ${num(SOURCE_STATS.duplicates)} точни дупликати се прикажани еднаш, затоа регистарот содржи ${num(total)} записи.</li>
       <li>Листот <em>SUMIRANO</em> на изворот наведува ${num(SOURCE_STATS.summaryVehicles)} службени возила и ${num(SOURCE_STATS.summary247)} возила 24/7, додека деталната табела содржи ${num(state.cars.length)} единствени ознаки и ${num(cars247)} ознаки со 24/7. Бројките во прегледот се пресметани од деталните записи.</li>
-      <li>Бројот на возачи користи различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број луѓе.</li>
+      <li>Бројот на возачи се заснова на различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број на луѓе.</li>
     </ul>`;
   }
 
@@ -1792,9 +1795,9 @@
       document.getElementById('loading').classList.add('hidden');
       const box = document.getElementById('error');
       box.classList.remove('hidden');
-      box.innerHTML = `Не можев да ги вчитам податоците <code>data.csv</code> (${esc(error.message)}).<br>
+      box.innerHTML = `Не можат да се вчитаат податоците <code>data.csv</code> (${esc(error.message)}).<br>
         Ако датотеката е отворена директно, стартувајте локален сервер во папката <code>app</code>:
-        <code>python3 -m http.server 8000</code>, потоа отворете <code>http://localhost:8000</code>.`;
+        <code>python3 serve.py 8000</code>, потоа отворете <code>http://localhost:8000</code>.`;
     }
   }
 
