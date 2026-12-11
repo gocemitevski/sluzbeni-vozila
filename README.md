@@ -73,8 +73,8 @@ python3 serve.py 8000
 - `/institutions`: сите институции
 - `/vehicles`: сите возила
 - `/brands`: марки и најчеста марка по институција
-- `/institution/<slug>`: една институција (`slug` е стабилен краток код од
-  името, генериран од `generate_pages.py`)
+- `/institution/<slug>`: една институција (`slug` е детерминистички краток
+  код добиен од името, генериран од `generate_pages.py`)
 - `/car/SK-251-SS`: профил на возило во дијалог
 - `/search?q=Ѓоко`: резултати во панел
 - `/quality`: квалитет на податоци
@@ -121,9 +121,11 @@ python3 serve.py 8000
 фрагменти. За GitHub Pages, `generate_pages.py` создава статична `.html`
 страница за секој индексиран пат (GitHub Pages служи `vehicles.html` на
 `/vehicles` со HTTP 200). Секоја страница е копија од `index.html` со
-соодветни наслов, опис, canonical и Open Graph податоци, така што длабоките
-врски се индексираат без JavaScript. `404.html` останува fallback само за
-непознати патеки и е означен како `noindex`.
+соодветни наслов, опис, canonical и Open Graph податоци, така што
+метаподатоците се достапни и без JavaScript. Самата содржина (табели и
+профили) сè уште се црта со JavaScript од `data.csv`, како и во апликацијата.
+`404.html` останува fallback само за непознати патеки и е означен како
+`noindex`.
 
 По промена на `index.html`, `app.js`, `styles.css` или `data.csv`, повторно
 генерирајте ги страниците и sitemap-от:
