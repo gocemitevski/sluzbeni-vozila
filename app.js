@@ -1409,9 +1409,30 @@
       'vehicles', 'brands', 'quality',
     ]);
     const isKnownPage = knownPages.has(page);
-    const routePath = currentRoute();
+    let routeIndexable = isKnownPage && page !== 'search';
+    let canonicalPath = '/';
     const searchPanel = document.getElementById('search-panel');
     const dialog = document.getElementById('car-dialog');
+
+    // Normalize unsupported path shapes so canonical/robots only ever point at
+    // routes that GitHub Pages actually serves.
+    if (location.pathname !== '/' && location.pathname.endsWith('/')) {
+      history.replaceState(null, '', location.pathname.replace(/\/+$/, '') + location.search);
+    }
+    if (page === 'overview' && segments.length) {
+      history.replaceState(null, '', `/${location.search}`);
+    } else if (
+      ['institutions', 'vehicles', 'brands', 'quality'].includes(page) &&
+      segments.length > 1
+    ) {
+      history.replaceState(null, '', `/${page}${location.search}`);
+    } else if (page === 'search' && segments.length > 1) {
+      history.replaceState(null, '', `/search${location.search}`);
+    } else if (page === 'institution' && segments.length === 1) {
+      history.replaceState(null, '', `/institutions${location.search}`);
+      route();
+      return;
+    }
 
     if (page === 'car' && !previousPath.startsWith('/car/')) {
       dialogReturnPath = previousPath || '/';
@@ -1429,16 +1450,20 @@
 
     if (page === 'institution') {
       const institutionName = resolveInstitutionName(segments[1] || '');
-      if (state.institutionMap.has(institutionName)) {
+      const institutionExists = state.institutionMap.has(institutionName);
+      if (institutionExists) {
         const slugPath = `/institution/${institutionSlug(institutionName)}`;
         if (location.pathname !== slugPath) {
           history.replaceState(null, '', slugPath + location.search);
         }
+      } else {
+        routeIndexable = false;
+        canonicalPath = '/institutions';
       }
       showView('institutions');
       showInstitutionRoute(institutionName);
-      setTitle(institutionName ? `Институција: ${institutionName}` : 'Институции');
-      setDescription(institutionName
+      setTitle(institutionExists ? `Институција: ${institutionName}` : 'Институции');
+      setDescription(institutionExists
         ? `Службени возила и овластени возачи во ${institutionName}.`
         : 'Список на институции со службени возила и овластени возачи.');
     } else if (page === 'institutions') {
@@ -1458,9 +1483,19 @@
       }
       if (!currentView) showView('overview');
       renderCarRoute(segments[1]);
+      const carExists = Boolean(currentCarPlate);
+      if (carExists) {
+        const carPath = `/car/${encodeURIComponent(currentCarPlate)}`;
+        if (location.pathname !== carPath) {
+          history.replaceState(null, '', carPath + location.search);
+        }
+      } else {
+        routeIndexable = false;
+        canonicalPath = '/vehicles';
+      }
       openCarDialog();
-      setTitle(currentCarPlate ? `Профил на возило ${currentCarPlate}` : 'Профил на возило');
-      setDescription(currentCarPlate
+      setTitle(carExists ? `Профил на возило ${currentCarPlate}` : 'Профил на возило');
+      setDescription(carExists
         ? `Профил на службено возило ${currentCarPlate}: институција, марка, користење, лимити и овластени возачи.`
         : 'Профил на службено возило по регистарска ознака.');
     } else if (page === 'search') {
@@ -1500,14 +1535,14 @@
       setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
 
-    if (!isKnownPage || page === 'search') {
-      setCanonicalUrl('/');
+    if (!routeIndexable) {
+      setCanonicalUrl(canonicalPath);
       setRobots(false);
     } else {
       setCanonicalUrl(location.pathname);
       setRobots(true);
     }
-    lastPath = routePath;
+    lastPath = currentRoute();
     updateShareLinks();
 
     if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
