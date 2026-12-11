@@ -79,12 +79,31 @@
     return value ? esc(value) : `<span class="muted">${esc(fallback)}</span>`;
   }
 
+  function institutionSlug(name) {
+    let hash = 2166136261;
+    for (const byte of new TextEncoder().encode(String(name))) {
+      hash ^= byte;
+      hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    return hash.toString(16).padStart(8, '0');
+  }
+
+  function institutionHref(name) {
+    return `/institution/${institutionSlug(name)}`;
+  }
+
+  function resolveInstitutionName(ref) {
+    if (state.institutionMap.has(ref)) return ref;
+    const needle = String(ref || '').toLowerCase();
+    return state.institutions.find((inst) => institutionSlug(inst.name) === needle)?.name || ref;
+  }
+
   function plateButton(plate) {
     return `<a class="plate-link plate-mark" href="/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
   function instButton(name) {
-    return `<a class="text-link" href="/institution/${encodeURIComponent(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
+    return `<a class="text-link" href="${institutionHref(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
   }
 
   function kpi(label, value, note = '') {
@@ -512,7 +531,7 @@
     const insights = [];
     if (largestFleet) {
       insights.push(insightCard(
-        `/institution/${encodeURIComponent(largestFleet.name)}`,
+        institutionHref(largestFleet.name),
         'Најголем возен парк',
         largestFleet.name,
         countLabel(largestFleet.cars.size, 'возило', 'возила', 'возила'),
@@ -542,7 +561,7 @@
     document.getElementById('top-institutions').innerHTML = topInst.length
       ? topInst.map((inst) => {
         const width = Math.max(2, Math.round((inst.cars.size / maxCars) * 100));
-        return `<a class="bar-row" href="/institution/${encodeURIComponent(inst.name)}" title="${esc(inst.name)} · ${countLabel(inst.cars.size, 'возило', 'возила', 'возила')}, ${countLabel(inst.records.length, 'запис', 'записи', 'записи')}">
+        return `<a class="bar-row" href="${institutionHref(inst.name)}" title="${esc(inst.name)} · ${countLabel(inst.cars.size, 'возило', 'возила', 'возила')}, ${countLabel(inst.records.length, 'запис', 'записи', 'записи')}">
           <span class="bar-label">${esc(inst.name)}</span>
           <span class="bar-track"><span class="bar-fill" style="width:${width}%"></span></span>
           <span class="bar-value">${inst.cars.size}</span>
@@ -581,7 +600,7 @@
           : 'Марката не е евидентирана';
         return `<tr>
           <td data-sort-value="${esc(inst.name)}">
-            <a class="text-link" href="/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a>
+            <a class="text-link" href="${institutionHref(inst.name)}"><strong>${esc(inst.name)}</strong></a>
             <div class="inst-brands">${brandsHtml}</div>
           </td>
           <td class="num">${inst.cars.size}</td>
@@ -984,7 +1003,7 @@
             <caption class="sr-only">Пронајдени институции</caption>
             <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th></tr></thead>
             <tbody>${shown.map((inst) => `<tr>
-              <td><a class="text-link" href="/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
+              <td><a class="text-link" href="${institutionHref(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
               <td class="num">${inst.cars.size}</td>
               <td class="num">${inst.records.length}</td>
             </tr>`).join('')}</tbody>
@@ -1238,6 +1257,10 @@
   function normalizeLegacyUrl() {
     if (location.pathname.endsWith('/index.html')) {
       history.replaceState(null, '', location.pathname.replace(/\/index\.html$/, '/') + location.search + location.hash);
+    } else if (location.pathname.endsWith('.html')) {
+      // Generated route files are served at extensionless URLs; keep the
+      // address bar canonical when a .html file is opened directly.
+      history.replaceState(null, '', location.pathname.replace(/\.html$/, '') + location.search + location.hash);
     }
     if (location.hash.startsWith('#/')) {
       history.replaceState(null, '', location.hash.slice(1));
@@ -1245,7 +1268,7 @@
   }
 
   function parseRoute() {
-    const pathname = location.pathname.replace(/\/index\.html$/, '/');
+    const pathname = location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
     const raw = pathname.replace(/^\/+|\/+$/g, '');
     const segments = raw.split('/').filter(Boolean).map((part) => {
       try {
@@ -1283,7 +1306,8 @@
   }
 
   function setCanonicalUrl(path = '/') {
-    const clean = path.startsWith('/') ? path : `/${path}`;
+    const raw = path.startsWith('/') ? path : `/${path}`;
+    const clean = raw.replace(/\/+$/, '') || '/';
     const url = new URL(clean, SITE_URL).href;
     const image = new URL('og-image.png', SITE_URL).href;
     const canonical = document.getElementById('canonical-link');
@@ -1380,6 +1404,11 @@
   function route() {
     const { segments, params } = parseRoute();
     const page = segments[0] || 'overview';
+    const knownPages = new Set([
+      'overview', 'institution', 'institutions', 'car', 'search',
+      'vehicles', 'brands', 'quality',
+    ]);
+    const isKnownPage = knownPages.has(page);
     const routePath = currentRoute();
     const searchPanel = document.getElementById('search-panel');
     const dialog = document.getElementById('car-dialog');
@@ -1399,11 +1428,18 @@
     if (page !== 'car' && dialog.open) dialog.close();
 
     if (page === 'institution') {
+      const institutionName = resolveInstitutionName(segments[1] || '');
+      if (state.institutionMap.has(institutionName)) {
+        const slugPath = `/institution/${institutionSlug(institutionName)}`;
+        if (location.pathname !== slugPath) {
+          history.replaceState(null, '', slugPath + location.search);
+        }
+      }
       showView('institutions');
-      showInstitutionRoute(segments[1] || '');
-      setTitle(segments[1] ? `Институција: ${segments[1]}` : 'Институции');
-      setDescription(segments[1]
-        ? `Службени возила и овластени возачи во ${segments[1]}.`
+      showInstitutionRoute(institutionName);
+      setTitle(institutionName ? `Институција: ${institutionName}` : 'Институции');
+      setDescription(institutionName
+        ? `Службени возила и овластени возачи во ${institutionName}.`
         : 'Список на институции со службени возила и овластени возачи.');
     } else if (page === 'institutions') {
       const legacyQuery = params.get('q');
@@ -1464,7 +1500,7 @@
       setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
 
-    if (page === 'search') {
+    if (!isKnownPage || page === 'search') {
       setCanonicalUrl('/');
       setRobots(false);
     } else {

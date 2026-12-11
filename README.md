@@ -20,10 +20,13 @@
 Од оваа папка:
 
 ```bash
-python3 -m http.server 8000
+python3 serve.py 8000
 ```
 
-Потоа отворете <http://localhost:8000>.
+Потоа отворете <http://localhost:8000>. `serve.py` служи како GitHub Pages:
+`/vehicles` го враќа `vehicles.html`, а непознатите патеки без наставка ги
+предава на клиентскиот рутер. Обичниот `python3 -m http.server` не работи за
+директно отворање на длабоки патеки.
 
 Не отворајте `index.html` директно преку `file://`, бидејќи браузерот ќе го
 блокира вчитувањето на `data.csv`.
@@ -70,7 +73,8 @@ python3 -m http.server 8000
 - `/institutions`: сите институции
 - `/vehicles`: сите возила
 - `/brands`: марки и најчеста марка по институција
-- `/institution/<име-на-институција>`: една институција
+- `/institution/<slug>`: една институција (`slug` е стабилен краток код од
+  името, генериран од `generate_pages.py`)
 - `/car/SK-251-SS`: профил на возило во дијалог
 - `/search?q=Ѓоко`: резултати во панел
 - `/quality`: квалитет на податоци
@@ -103,23 +107,33 @@ python3 -m http.server 8000
 
 Вклучени се основни технички SEO елементи:
 
-- наслов, опис, `robots`, canonical и `hreflang` ознаки,
+- наслов, опис, `robots` и canonical ознаки,
 - апсолутни canonical, Open Graph и Twitter URL-адреси за
   `https://sluzbeni-vozila.gocemitevski.com/`,
 - Open Graph и Twitter метаподатоци,
 - JSON-LD податоци за `WebSite` и `Dataset` со врска до CSV извозот,
 - семантички наслови и описни врски,
 - `robots.txt` со апсолутна адреса до `sitemap.xml`,
-- `sitemap.xml` (засега само почетната страница).
+- `sitemap.xml` со сите индексирани патеки: почетна, главните екрани, сите
+  институции и сите возила.
 
 Апликацијата користи патеки (`/institutions`, `/car/...`) наместо hash
-фрагменти. За GitHub Pages, `404.html` е копија од апликацијата и служи како
-fallback за директно отворање на длабока патека. GitHub Pages сепак враќа
-HTTP 404 за таквите патеки, па за целосно SEO индексирање на сите длабоки
-екрани се потребни однапред генерирани статични страници или prerendering.
+фрагменти. За GitHub Pages, `generate_pages.py` создава статична `.html`
+страница за секој индексиран пат (GitHub Pages служи `vehicles.html` на
+`/vehicles` со HTTP 200). Секоја страница е копија од `index.html` со
+соодветни наслов, опис, canonical и Open Graph податоци, така што длабоките
+врски се индексираат без JavaScript. `404.html` останува fallback само за
+непознати патеки и е означен како `noindex`.
+
+По промена на `index.html`, `app.js`, `styles.css` или `data.csv`, повторно
+генерирајте ги страниците и sitemap-от:
+
+```bash
+python3 generate_pages.py
+```
+
 `CNAME` ја поставува доменот `sluzbeni-vozila.gocemitevski.com`, а
-`.nojekyll` го исклучува Jekyll процесирањето. При промена на `index.html`,
-освежете го и `404.html` (тој е негова копија).
+`.nojekyll` го исклучува Jekyll процесирањето.
 
 ## Аналитика
 
