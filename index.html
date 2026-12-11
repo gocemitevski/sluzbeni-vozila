@@ -30,8 +30,8 @@
   <meta name="twitter:description" content="Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.">
   <meta name="twitter:image" content="https://sluzbeni-vozila.gocemitevski.com/og-image.png">
   <meta name="twitter:image:alt" content="Регистар на службени возила на Република Северна Македонија">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="alternate" type="text/csv" href="data.csv" title="Нормализирани податоци за службени возила (CSV)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/csv" href="/data.csv" title="Нормализирани податоци за службени возила (CSV)">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -88,7 +88,7 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
   <noscript><style>#loading, .skeleton-only { display: none !important; }</style></noscript>
   <!-- Matomo -->
   <script>
@@ -115,12 +115,12 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">MK</div>
         <div>
-          <h1><a href="#/">Регистар на службени возила на РС Македонија</a></h1>
+          <h1><a href="/">Регистар на службени возила на РС Македонија</a></h1>
           <p class="tagline">Според податоци од Државната комисија за спречување на корупцијата (ДКСК)</p>
         </div>
       </div>
       <div class="header-side">
-        <a class="icon-button" href="data.csv" download aria-label="Преземи ги нормализираните податоци (CSV)" title="Преземи ги нормализираните податоци (CSV)">
+        <a class="icon-button" href="/data.csv" download aria-label="Преземи ги нормализираните податоци (CSV)" title="Преземи ги нормализираните податоци (CSV)">
           <svg class="download-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
             <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
@@ -141,15 +141,15 @@
   <div class="nav-band">
     <div class="wrap nav-band-inner">
       <nav class="tabs" id="tabs" aria-label="Главна навигација">
-        <a class="tab tab-home active" href="#/" data-view="overview" aria-current="page" aria-label="Преглед" title="Преглед">
+        <a class="tab tab-home active" href="/" data-view="overview" aria-current="page" aria-label="Преглед" title="Преглед">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L8.354 1.146zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4z"/>
           </svg>
         </a>
-        <a class="tab" href="#/institutions" data-view="institutions">Институции</a>
-        <a class="tab" href="#/vehicles" data-view="vehicles">Возила</a>
-        <a class="tab" href="#/brands" data-view="brands">Марки</a>
-        <a class="tab" href="#/quality" data-view="quality">За податоците</a>
+        <a class="tab" href="/institutions" data-view="institutions">Институции</a>
+        <a class="tab" href="/vehicles" data-view="vehicles">Возила</a>
+        <a class="tab" href="/brands" data-view="brands">Марки</a>
+        <a class="tab" href="/quality" data-view="quality">За податоците</a>
       </nav>
       <form id="global-search-form" class="search-row nav-search" role="search">
         <label class="sr-only" for="global-search">Пребарај во регистарот</label>
@@ -184,7 +184,7 @@
     </section>
 
     <noscript>
-      <div class="notice">Оваа апликација бара JavaScript. Нормализираните податоци се достапни во <a href="data.csv">data.csv</a>.</div>
+      <div class="notice">Оваа апликација бара JavaScript. Нормализираните податоци се достапни во <a href="/data.csv">data.csv</a>.</div>
     </noscript>
 
     <div id="loading" class="notice loading-status" role="status">
@@ -248,7 +248,7 @@
               <h3>Најголеми возни паркови</h3>
               <p class="muted">Првите 6 институции по број на возила</p>
             </div>
-            <a class="text-link card-link" href="#/institutions">Сите институции</a>
+            <a class="text-link card-link" href="/institutions">Сите институции</a>
           </div>
           <div id="top-institutions" class="bars">
           <div class="skeleton-bar skeleton-only" aria-hidden="true">
@@ -290,7 +290,7 @@
               <h3>Најзастапени марки</h3>
               <p class="muted">Првите 6 марки по број на возила</p>
             </div>
-            <a class="text-link card-link" href="#/brands">Сите марки</a>
+            <a class="text-link card-link" href="/brands">Сите марки</a>
           </div>
           <div id="overview-brands" class="bars">
           <div class="skeleton-bar skeleton-only" aria-hidden="true">
@@ -333,7 +333,7 @@
             <h3>Покриеност на податоците</h3>
             <p class="muted">Колку записи и возила имаат целосни податоци</p>
           </div>
-          <a class="text-link card-link" href="#/quality">Квалитет на податоци</a>
+          <a class="text-link card-link" href="/quality">Квалитет на податоци</a>
         </div>
         <div id="overview-coverage" class="coverage-stats">
           <div class="coverage-stat skeleton-only" aria-hidden="true">
@@ -571,6 +571,6 @@
     <div id="car-profile"></div>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

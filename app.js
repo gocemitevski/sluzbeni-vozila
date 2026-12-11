@@ -30,9 +30,10 @@
   let searchQuery = '';
   let currentCarPlate = '';
   let currentView = '';
-  let dialogReturnHash = '#/';
-  let searchReturnHash = '#/';
-  let previousHash = location.hash || '#/';
+  let dialogReturnPath = '/';
+  let searchReturnPath = '/';
+  let previousPath = '/';
+  let lastPath = '/';
   let focusAfterRoute = false;
   let datalistValues = new Set();
 
@@ -79,11 +80,11 @@
   }
 
   function plateButton(plate) {
-    return `<a class="plate-link plate-mark" href="#/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
+    return `<a class="plate-link plate-mark" href="/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
   function instButton(name) {
-    return `<a class="text-link" href="#/institution/${encodeURIComponent(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
+    return `<a class="text-link" href="/institution/${encodeURIComponent(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
   }
 
   function kpi(label, value, note = '') {
@@ -477,7 +478,7 @@
     return top.length
       ? top.map((entry) => {
         const width = Math.max(2, Math.round((entry.cars.size / max) * 100));
-        return `<a class="bar-row" href="#/search?q=${encodeURIComponent(entry.brand)}" title="${esc(entry.brand)} · ${countLabel(entry.cars.size, 'возило', 'возила', 'возила')}">
+        return `<a class="bar-row" href="/search?q=${encodeURIComponent(entry.brand)}" title="${esc(entry.brand)} · ${countLabel(entry.cars.size, 'возило', 'возила', 'возила')}">
           <span class="bar-label">${esc(entry.brand)}</span>
           <span class="bar-track"><span class="bar-fill" style="width:${width}%"></span></span>
           <span class="bar-value">${entry.cars.size}</span>
@@ -511,7 +512,7 @@
     const insights = [];
     if (largestFleet) {
       insights.push(insightCard(
-        `#/institution/${encodeURIComponent(largestFleet.name)}`,
+        `/institution/${encodeURIComponent(largestFleet.name)}`,
         'Најголем возен парк',
         largestFleet.name,
         countLabel(largestFleet.cars.size, 'возило', 'возила', 'возила'),
@@ -519,7 +520,7 @@
     }
     if (mostSharedCar) {
       insights.push(insightCard(
-        `#/car/${encodeURIComponent(mostSharedCar.plate)}`,
+        `/car/${encodeURIComponent(mostSharedCar.plate)}`,
         'Најсподелено возило',
         mostSharedCar.plate,
         `${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
@@ -528,7 +529,7 @@
     }
     if (topBrand) {
       insights.push(insightCard(
-        `#/search?q=${encodeURIComponent(topBrand.brand)}`,
+        `/search?q=${encodeURIComponent(topBrand.brand)}`,
         'Најчеста марка',
         topBrand.brand,
         countLabel(topBrand.cars.size, 'возило', 'возила', 'возила'),
@@ -541,7 +542,7 @@
     document.getElementById('top-institutions').innerHTML = topInst.length
       ? topInst.map((inst) => {
         const width = Math.max(2, Math.round((inst.cars.size / maxCars) * 100));
-        return `<a class="bar-row" href="#/institution/${encodeURIComponent(inst.name)}" title="${esc(inst.name)} · ${countLabel(inst.cars.size, 'возило', 'возила', 'возила')}, ${countLabel(inst.records.length, 'запис', 'записи', 'записи')}">
+        return `<a class="bar-row" href="/institution/${encodeURIComponent(inst.name)}" title="${esc(inst.name)} · ${countLabel(inst.cars.size, 'возило', 'возила', 'возила')}, ${countLabel(inst.records.length, 'запис', 'записи', 'записи')}">
           <span class="bar-label">${esc(inst.name)}</span>
           <span class="bar-track"><span class="bar-fill" style="width:${width}%"></span></span>
           <span class="bar-value">${inst.cars.size}</span>
@@ -580,7 +581,7 @@
           : 'Марката не е евидентирана';
         return `<tr>
           <td data-sort-value="${esc(inst.name)}">
-            <a class="text-link" href="#/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a>
+            <a class="text-link" href="/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a>
             <div class="inst-brands">${brandsHtml}</div>
           </td>
           <td class="num">${inst.cars.size}</td>
@@ -706,7 +707,7 @@
 
     return `<div class="detail-head">
         <div>
-          <a class="btn ghost back-link" href="#/institutions">← Сите институции</a>
+          <a class="btn ghost back-link" href="/institutions">← Сите институции</a>
           <h2>${esc(inst.name)}</h2>
           <p class="detail-sub">${countLabel(inst.cars.size, 'возило', 'возила', 'возила')} · ${countLabel(inst.records.length, 'запис', 'записи', 'записи')} · ${countLabel(inst.unassigned.length, 'без табличка', 'без табличка', 'без табличка')}</p>
         </div>
@@ -921,7 +922,7 @@
         .slice(0, 8);
       profile.innerHTML = `<div class="empty" role="status">Нема возило со ознака <strong>${esc(input)}</strong>.` +
         (suggestions.length
-          ? ` Обидете се со: ${suggestions.map((candidate) => `<a class="text-link" href="#/car/${encodeURIComponent(candidate.plate)}">${esc(candidate.plate)}</a>`).join(', ')}`
+          ? ` Обидете се со: ${suggestions.map((candidate) => `<a class="text-link" href="/car/${encodeURIComponent(candidate.plate)}">${esc(candidate.plate)}</a>`).join(', ')}`
           : '') +
         '</div>';
       return;
@@ -983,7 +984,7 @@
             <caption class="sr-only">Пронајдени институции</caption>
             <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th></tr></thead>
             <tbody>${shown.map((inst) => `<tr>
-              <td><a class="text-link" href="#/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
+              <td><a class="text-link" href="/institution/${encodeURIComponent(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
               <td class="num">${inst.cars.size}</td>
               <td class="num">${inst.records.length}</td>
             </tr>`).join('')}</tbody>
@@ -1117,7 +1118,7 @@
       : '<div class="empty">Нема институции со возила.</div>';
 
     const brandRows = brands.map((entry) => `<tr>
-      <td><a class="text-link" href="#/search?q=${encodeURIComponent(entry.brand)}">${esc(entry.brand)}</a></td>
+      <td><a class="text-link" href="/search?q=${encodeURIComponent(entry.brand)}">${esc(entry.brand)}</a></td>
       <td>${listText([...entry.models], 3)}</td>
       <td class="num">${entry.cars.size}</td>
       <td class="num">${entry.records}</td>
@@ -1230,26 +1231,42 @@
 
   /* ---------- рутирање ---------- */
 
+  function currentRoute() {
+    return `${location.pathname}${location.search}`;
+  }
+
+  function normalizeLegacyUrl() {
+    if (location.pathname.endsWith('/index.html')) {
+      history.replaceState(null, '', location.pathname.replace(/\/index\.html$/, '/') + location.search + location.hash);
+    }
+    if (location.hash.startsWith('#/')) {
+      history.replaceState(null, '', location.hash.slice(1));
+    }
+  }
+
   function parseRoute() {
-    const raw = location.hash.replace(/^#\/?/, '');
-    const [pathPart, queryPart = ''] = raw.split('?');
-    const segments = pathPart.split('/').filter(Boolean).map((part) => {
+    const pathname = location.pathname.replace(/\/index\.html$/, '/');
+    const raw = pathname.replace(/^\/+|\/+$/g, '');
+    const segments = raw.split('/').filter(Boolean).map((part) => {
       try {
         return decodeURIComponent(part);
       } catch {
         return part;
       }
     });
-    return { segments, params: new URLSearchParams(queryPart) };
+    return { segments, params: new URLSearchParams(location.search) };
   }
 
   function navigate(path) {
-    const target = `#${path.startsWith('/') ? path : `/${path}`}`;
-    if (location.hash === target) {
+    const target = path.startsWith('/') ? path : `/${path}`;
+    const current = currentRoute();
+    if (current === target) {
       route();
-    } else {
-      location.hash = target;
+      return;
     }
+    previousPath = current;
+    history.pushState(null, '', target);
+    route();
   }
 
   function setTitle(section) {
@@ -1265,14 +1282,20 @@
     document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description);
   }
 
-  function setCanonicalUrl() {
-    const base = SITE_URL;
-    const image = new URL('og-image.png', base).href;
+  function setCanonicalUrl(path = '/') {
+    const clean = path.startsWith('/') ? path : `/${path}`;
+    const url = new URL(clean, SITE_URL).href;
+    const image = new URL('og-image.png', SITE_URL).href;
     const canonical = document.getElementById('canonical-link');
-    if (canonical) canonical.href = base;
-    document.querySelector('meta[property="og:url"]')?.setAttribute('content', base);
+    if (canonical) canonical.href = url;
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
     document.querySelector('meta[property="og:image"]')?.setAttribute('content', image);
     document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', image);
+  }
+
+  function setRobots(indexable) {
+    const meta = document.querySelector('meta[name="robots"]');
+    if (meta) meta.setAttribute('content', indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow');
   }
 
   function updateShareLinks() {
@@ -1357,8 +1380,20 @@
   function route() {
     const { segments, params } = parseRoute();
     const page = segments[0] || 'overview';
+    const routePath = currentRoute();
     const searchPanel = document.getElementById('search-panel');
     const dialog = document.getElementById('car-dialog');
+
+    if (page === 'car' && !previousPath.startsWith('/car/')) {
+      dialogReturnPath = previousPath || '/';
+    }
+    if (
+      page === 'search' &&
+      !previousPath.startsWith('/search') &&
+      !previousPath.startsWith('/car/')
+    ) {
+      searchReturnPath = previousPath || '/';
+    }
 
     if (page !== 'search') searchPanel.classList.add('hidden');
     if (page !== 'car' && dialog.open) dialog.close();
@@ -1429,6 +1464,14 @@
       setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
 
+    if (page === 'search') {
+      setCanonicalUrl('/');
+      setRobots(false);
+    } else {
+      setCanonicalUrl(location.pathname);
+      setRobots(true);
+    }
+    lastPath = routePath;
     updateShareLinks();
 
     if (focusAfterRoute && page !== 'institution' && page !== 'car' && page !== 'search') {
@@ -1567,16 +1610,16 @@
         globalSearchInput.reportValidity();
         return;
       }
-      if (!location.hash.startsWith('#/search')) searchReturnHash = location.hash || '#/';
+      if (!location.pathname.startsWith('/search')) searchReturnPath = currentRoute();
       navigate(`/search?q=${encodeURIComponent(query)}`);
     });
 
     const closeSearchButton = document.getElementById('close-search-panel');
     if (closeSearchButton) {
       closeSearchButton.addEventListener('click', () => {
-        const target = searchReturnHash && searchReturnHash !== location.hash ? searchReturnHash : '#/';
+        const target = searchReturnPath && searchReturnPath !== currentRoute() ? searchReturnPath : '/';
         focusAfterRoute = true;
-        navigate(target.replace(/^#/, ''));
+        navigate(target);
       });
     }
 
@@ -1588,13 +1631,24 @@
         if (event.target === dialog) dialog.close();
       });
       dialog.addEventListener('close', () => {
-        if (location.hash.startsWith('#/car/')) {
-          const target = dialogReturnHash && !dialogReturnHash.startsWith('#/car/') ? dialogReturnHash : '#/';
+        if (location.pathname.startsWith('/car/')) {
+          const target = dialogReturnPath && !dialogReturnPath.startsWith('/car/') ? dialogReturnPath : '/';
           focusAfterRoute = true;
-          navigate(target.replace(/^#/, ''));
+          navigate(target);
         }
       });
     }
+
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest('a[href]');
+      if (!link || link.target || link.hasAttribute('download')) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+      event.preventDefault();
+      navigate(`${url.pathname}${url.search}`);
+    });
 
     document.addEventListener('click', (event) => {
       const more = event.target.closest('.more-link, .chip.more');
@@ -1628,29 +1682,20 @@
       }
     });
 
-    window.addEventListener('hashchange', () => {
-      const nextHash = location.hash || '#/';
-      if (nextHash.startsWith('#/car/') && !previousHash.startsWith('#/car/')) {
-        dialogReturnHash = previousHash || '#/';
-      }
-      if (
-        nextHash.startsWith('#/search') &&
-        !previousHash.startsWith('#/search') &&
-        !previousHash.startsWith('#/car/')
-      ) {
-        searchReturnHash = previousHash || '#/';
-      }
-      previousHash = nextHash;
+    window.addEventListener('popstate', () => {
+      previousPath = lastPath;
       route();
     });
   }
 
   async function init() {
     initTheme();
-    setCanonicalUrl();
+    normalizeLegacyUrl();
+    previousPath = lastPath = currentRoute();
+    setCanonicalUrl(location.pathname);
     updateShareLinks();
     try {
-      const response = await fetch('data.csv', { cache: 'no-store' });
+      const response = await fetch('/data.csv', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const rows = parseCSV(await response.text());
       if (!rows.length) throw new Error('data.csv не содржи записи');
@@ -1668,7 +1713,6 @@
       document.body.classList.remove('is-loading');
       document.getElementById('loading').classList.add('hidden');
 
-      if (!location.hash) history.replaceState(null, '', '#/');
       route();
     } catch (error) {
       document.body.classList.remove('is-loading');
