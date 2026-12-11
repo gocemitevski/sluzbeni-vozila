@@ -59,6 +59,9 @@ MAIN_PAGES = {
 GENERATED_DIRS = ("institution", "car")
 # Leftover directories from the earlier ``foo/index.html`` layout.
 LEGACY_DIRS = ("institutions", "vehicles", "brands", "quality")
+# Retired main-route names. Add a name here when removing it from MAIN_PAGES so
+# its old .html file is deleted on the next run.
+RETIRED_ROOT_PAGES = ()
 LAST_MOD_SOURCES = (INDEX, ROOT / "app.js", ROOT / "styles.css", DATA, ROOT / "generate_pages.py")
 
 
@@ -146,8 +149,9 @@ def institution_slug(name: str) -> str:
 
 def clean_generated() -> None:
     """Remove only files this script owns, never hand-authored HTML."""
-    for route_path in MAIN_PAGES:
-        (ROOT / (route_path.lstrip("/") + ".html")).unlink(missing_ok=True)
+    root_pages = [route.lstrip("/") for route in MAIN_PAGES] + list(RETIRED_ROOT_PAGES)
+    for name in root_pages:
+        (ROOT / f"{name}.html").unlink(missing_ok=True)
     for name in (*GENERATED_DIRS, *LEGACY_DIRS):
         shutil.rmtree(ROOT / name, ignore_errors=True)
 
