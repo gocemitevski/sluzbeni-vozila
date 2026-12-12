@@ -78,10 +78,72 @@
   }[ch]));
 
   const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
-  const fold = (value) => String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('mk');
+
+  const SEARCH_TRANSLITERATION = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'z', з: 'z',
+    ѕ: 'dz', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'l', м: 'm', н: 'n',
+    њ: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ќ: 'k', у: 'u',
+    ф: 'f', х: 'h', ц: 'c', ч: 'c', џ: 'd', ш: 's', ѓ: 'g', й: 'j',
+  };
+
+  // Keys are searchFold(brand) values, not raw brand names.
+  const BRAND_ALIASES = {
+    audi: ['ауди'],
+    benelli: ['бенели'],
+    bmw: ['бмв'],
+    cevrolet: ['шевролет'],
+    citroen: ['цитроен'],
+    dacia: ['дачија'],
+    daewoo: ['даеву', 'деу'],
+    daihatsu: ['даихацу'],
+    fiat: ['фиат'],
+    ford: ['форд'],
+    hjundai: ['хјундаи'],
+    honda: ['хонда'],
+    jeep: ['џип'],
+    kia: ['киа'],
+    lada: ['лада'],
+    lancia: ['ланчиа'],
+    'land rover': ['ленд ровер'],
+    mazda: ['мазда'],
+    'mercedes benz': ['мерцедес', 'mercedes'],
+    mitsubishi: ['мицубиши'],
+    nissan: ['нисан'],
+    opel: ['опел'],
+    peugeot: ['пежо'],
+    renault: ['рено'],
+    seat: ['сеат'],
+    skoda: ['шкода'],
+    suzuki: ['сузуки'],
+    tojota: ['тојота'],
+    volkswagen: ['волксваген', 'фолксваген'],
+    volvo: ['волво'],
+    zastava: ['застава'],
+    'alfa romeo': ['алфа ромео'],
+  };
+
+  function searchFold(value) {
+    let text = String(value ?? '').toLocaleLowerCase('mk');
+    text = text.replace(/dž|ǆ/g, 'd').replace(/đ/g, 'd');
+    text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    text = text
+      .replace(/lj/g, 'l')
+      .replace(/nj/g, 'n')
+      .replace(/gj/g, 'g')
+      .replace(/kj/g, 'k')
+      .replace(/sh/g, 's')
+      .replace(/ch/g, 'c')
+      .replace(/zh/g, 'z')
+      .replace(/y/g, 'j');
+    text = text.replace(/[а-шѕјљњќџѓ]/g, (ch) => SEARCH_TRANSLITERATION[ch] || ch);
+    return text.replace(/[-–—_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function brandSearchText(brand) {
+    const key = searchFold(brand);
+    const aliases = BRAND_ALIASES[key] || [];
+    return [key, ...aliases.map(searchFold)].join(' ');
+  }
   const uniq = (values) => [...new Set(values.filter((v) => v !== '' && v != null))];
 
   function num(value) {
@@ -1149,21 +1211,21 @@
       return;
     }
 
-    const ql = fold(q);
-    const plateQ = normalizePlateInput(q);
-    const plateLike = plateQ.length >= 4 && /[A-Z]/.test(plateQ) && /\d/.test(plateQ);
+    const ql = searchFold(q) || q.toLocaleLowerCase('mk');
+    const plateKey = searchFold(q).replace(/[^a-z0-9]/g, '');
+    const plateLike = plateKey.length >= 4 && /[a-z]/.test(plateKey) && /\d/.test(plateKey);
 
-    const institutions = state.institutions.filter((inst) => fold(inst.name).includes(ql));
+    const institutions = state.institutions.filter((inst) => searchFold(inst.name).includes(ql));
     const cars = state.cars.filter((car) => (
-      (plateLike && car.plate.includes(plateQ))
-      || [...car.brands].some((brand) => fold(brand).includes(ql))
-      || [...car.institutions].some((name) => fold(name).includes(ql))
-      || [...car.names].some((name) => fold(name).includes(ql))
-      || car.records.some((rec) => fold(rec.func).includes(ql))
+      (plateLike && searchFold(car.plate).replace(/[^a-z0-9]/g, '').includes(plateKey))
+      || [...car.brands].some((brand) => brandSearchText(brand).includes(ql))
+      || [...car.institutions].some((name) => searchFold(name).includes(ql))
+      || [...car.names].some((name) => searchFold(name).includes(ql))
+      || car.records.some((rec) => searchFold(rec.func).includes(ql))
     ));
     const drivers = state.drivers.filter((driver) => (
-      fold(driver.name).includes(ql)
-      || [...driver.functions].some((func) => fold(func).includes(ql))
+      searchFold(driver.name).includes(ql)
+      || [...driver.functions].some((func) => searchFold(func).includes(ql))
     ));
 
     summary.textContent = `Резултати: ${countLabel(institutions.length, 'институција', 'институции', 'институции')}, ${countLabel(cars.length, 'возило', 'возила', 'возила')} и ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')} за „${q}“.`;
