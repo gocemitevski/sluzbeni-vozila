@@ -936,6 +936,8 @@ body:has(.profile-dialog[open]) { overflow: hidden; }
 }
 .facts dt { color: var(--muted); font-weight: 800; }
 .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.dksk-checks { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.dksk-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
 
 /* Quality */
 .gap-row {

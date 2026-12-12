@@ -174,12 +174,12 @@
   function dkskCheckHtml(car) {
     const checks = [...car.dkskChecks.values()];
     if (!checks.length) return '';
-    return checks.map(({ status, note }) => {
+    return `<div class="dksk-checks">${checks.map(({ status, note }) => {
       const label = DKSK_STATUS_LABELS[status] || status;
       const showNote = note && !DKSK_GENERIC_NOTES.has(note);
       const tone = status === 'plate_not_found' ? 'warn' : 'info';
-      return `${badge(label, tone)}${showNote ? ` <span class="muted">${esc(note)}</span>` : ''}`;
-    }).join('<br>');
+      return `<div class="dksk-check">${badge(label, tone)}${showNote ? `<span class="muted">${esc(note)}</span>` : ''}</div>`;
+    }).join('')}</div>`;
   }
 
   function renderFlags(flags) {
