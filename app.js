@@ -932,7 +932,7 @@
         <div class="table-wrap">
           <table class="data-table">
             <caption class="sr-only">Марка, модел и година за регистарската ознака</caption>
-            <thead><tr><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col" class="num">Записи</th></tr></thead>
+            <thead><tr><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col" class="num">Записи во изворот</th></tr></thead>
             <tbody>${comboRows}</tbody>
           </table>
         </div>
