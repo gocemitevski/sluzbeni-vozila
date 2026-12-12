@@ -219,6 +219,14 @@
     return `${brand}${model} · ${year}`;
   }
 
+  function vehicleComboText(brand, model, year) {
+    const name = [brand, model].filter(Boolean).join(' ');
+    if (name && year) return `${name} од ${year} година`;
+    if (name) return `${name} · годината не е евидентирана`;
+    if (year) return `Непознато возило од ${year} година`;
+    return 'Марката не е евидентирана · годината не е евидентирана';
+  }
+
   function vehicleNameHtml(car) {
     const name = [...car.brands][0];
     return name ? esc(name) : '<span class="muted">Непозната марка</span>';
@@ -855,8 +863,9 @@
         <td>${valueOr(combo.year, 'Не е евидентирана')}</td>
         <td class="num">${combo.records}</td>
       </tr>`).join('');
-    const profileSubtitle = combos.size === 1
-      ? vehicleText(car)
+    const singleCombo = combos.size === 1 ? [...combos.values()][0] : null;
+    const profileSubtitle = singleCombo
+      ? vehicleComboText(singleCombo.brand, singleCombo.model, singleCombo.year)
       : `${countLabel(combos.size, 'комбинација', 'комбинации', 'комбинации')} на марка, модел и година`;
 
     const basisMap = new Map();
