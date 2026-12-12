@@ -926,7 +926,7 @@
             <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
             <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly, 2)}</dd>
             <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
-            ${car.dkskChecks.size ? `<dt>ДКСК проверка</dt><dd>${dkskCheckHtml(car)}</dd>` : ''}
+            ${car.dkskChecks.size ? `<dt>Проверка на ДКСК</dt><dd>${dkskCheckHtml(car)}</dd>` : ''}
           </dl>
         </div>
 
