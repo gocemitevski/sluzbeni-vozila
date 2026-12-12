@@ -584,7 +584,7 @@
     document.getElementById('overview-kpis').innerHTML = [
       heroStat(plural(state.institutions.length, 'Институција', 'Институции', 'Институции'), state.institutions.length, `${withCars} со возила`),
       heroStat(plural(state.cars.length, 'Возило', 'Возила', 'Возила'), state.cars.length, `${carsWithBrand} со марка`),
-      heroStat(plural(totalRecords, 'Запис', 'Записи', 'Записи'), totalRecords, `${noPlate} без табличка`),
+      heroStat(plural(totalRecords, 'Запис', 'Записи', 'Записи'), totalRecords, `${noPlate} без регистарска табличка`),
       heroStat(plural(state.brands.length, 'Марка', 'Марки', 'Марки'), state.brands.length, plural(state.brands.length, 'различен производител', 'различни производители', 'различни производители')),
     ].join('');
 
@@ -1334,7 +1334,7 @@
 
     document.getElementById('quality-kpis').innerHTML = [
       kpi('Записи', total, 'во нормализираните податоци'),
-      kpi('Без табличка', noPlate, recordPct(noPlate)),
+      kpi('Без регистарска табличка', noPlate, recordPct(noPlate)),
       kpi('Без марка', missingBrand, recordPct(missingBrand)),
       kpi('Без година', missingYear, recordPct(missingYear)),
       kpi('Без начин на користење', missingUsage, recordPct(missingUsage)),
@@ -1389,7 +1389,7 @@
       ? `<div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Институции со записи без регистарска табличка</caption>
-            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Записи без табличка</th><th scope="col">Примери</th></tr></thead>
+            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Записи без регистарска табличка</th><th scope="col">Примери</th></tr></thead>
             <tbody>${groups.map((inst) => {
               const examples = uniq(inst.unassigned.flatMap((rec) => rec.names)).slice(0, 3);
               return `<tr>
