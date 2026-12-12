@@ -963,6 +963,19 @@
       <td>${valueOr(rec.approver)}</td>
     </tr>`).join('');
 
+    const records247 = records.filter(is247).length;
+    const usage247Note = car.has247
+      ? `${num(records247)} од вкупно ${countLabel(records.length, 'овластување', 'овластувања', 'овластувања')}`
+      : 'нема овластување со 24/7';
+    const namesNote = car.names.size ? 'различни имиња' : 'нема евидентирани имиња';
+    const noBasisKpi = car.noBasis
+      ? kpi(
+        'Без правен основ',
+        car.noBasis,
+        `од вкупно ${countLabel(records.length, 'запис', 'записи', 'записи')}`,
+      )
+      : '';
+
     return `<div class="card profile-head">
         <div>
           <div class="eyebrow">Регистарска ознака</div>
@@ -985,10 +998,10 @@
 
       <div class="kpis">
         ${kpi('Записи за овластување', records.length, 'редови за оваа ознака')}
-        ${kpi('Имиња на корисници', car.names.size, 'различни вредности во полето „корисник“')}
-        ${kpi('Институции', car.institutions.size, institutions.length === 1 ? 'евидентиран сопственик' : 'споделено меѓу институции')}
-        ${kpi('Користење 24/7', car.has247 ? 'Да' : 'Не', car.has247 ? 'деноноќно користење' : 'не е означено како 24/7')}
-        ${kpi('Без правен основ', car.noBasis, 'записи без правен основ')}
+        ${kpi('Корисници', car.names.size, namesNote)}
+        ${kpi('Институции', car.institutions.size, 'во изворот')}
+        ${kpi('Користење 24/7', car.has247 ? 'Да' : 'Не', usage247Note)}
+        ${noBasisKpi}
       </div>
 
       <div class="card">
