@@ -3,7 +3,7 @@
 ## Repository shape
 
 - This directory (`app/`) is the Git repository; run `git` commands here.
-- Files one level up (`../`): the workbook, tidy CSV, `dksk-*.csv`, reports and Python scripts are working artifacts, **not tracked**.
+- Pipeline scripts and their `requirements.txt` live in `scripts/`. Files one level up (`../`): the workbook, tidy CSV, `dksk-*.csv` and reports are working artifacts, **not tracked**.
 - The app is a build-free static site: `index.html`, `styles.css`, `app.js`, `data.csv`, local fonts/images. No package manager, bundler, tests, lint or CI.
 
 ## Run and verify
@@ -14,15 +14,15 @@
 - Routes are path-based (`/car/...`); legacy `#/...` URLs redirect to paths. After changing `index.html`, `app.js`, `styles.css` or `data.csv`, run `python3 generate_pages.py`. It regenerates the static route pages (`*.html`, `institution/*.html`, `car/*.html`), `404.html` and `sitemap.xml`, keeping metadata and sitemap in sync. Do not edit generated route files by hand.
 - `404.html` is the fallback for unknown paths and is intentionally `noindex`; generated route files are the indexable pages. `CNAME` holds the custom domain and `.nojekyll` disables Jekyll.
 
-## Data pipeline (`../`, untracked)
+## Data pipeline (`scripts/` + `../`)
 
-- Source workbook: `../analiza-za-sluzbeni-vozila.xlsx`. `../normalize_data.py` writes `../analiza-za-sluzbeni-vozila-tidy.csv` and the normalized workbook; install deps with `pip install -r ../requirements.txt`. Date-separator fixes are part of normalization, so rebuilding the tidy CSV does not reintroduce the old `1/26/2015` and comma-date typos.
-- `data.csv` is generated from the normalized tidy CSV plus DKSK metadata; do not hand-edit it. The safe wrapper is `../refresh_dksk.py`:
-  - `python3 ../refresh_dksk.py --scrape --apply` after DKSK publishes new data,
+- Source workbook: `../analiza-za-sluzbeni-vozila.xlsx`. `scripts/normalize_data.py` writes `../analiza-za-sluzbeni-vozila-tidy.csv` and the normalized workbook; install deps with `pip install -r scripts/requirements.txt`. Date-separator fixes are part of normalization, so rebuilding the tidy CSV does not reintroduce the old `1/26/2015` and comma-date typos.
+- `data.csv` is generated from the normalized tidy CSV plus DKSK metadata; do not hand-edit it. The safe wrapper is `scripts/refresh_dksk.py`:
+  - `python3 scripts/refresh_dksk.py --scrape --apply` after DKSK publishes new data,
   - add `--normalize` when the source workbook also changed,
   - omit `--apply` for a dry run; add `--generate-pages` to run `generate_pages.py` after applying.
-- Underlying flow: `../scrape_dksk_vehicles.py` → `../merge_dksk_vehicles.py` (rebuilds from the tidy CSV, never from the old merged `data.csv`) → `../flag_dksk_conflicts.py` (adds `dksk_*`). The merge/flag reports are `dksk-merge-report.*` and `dksk-conflict-review.*`.
-- Do not run the old “patch the current `data.csv`” sequence. `merge_dksk_vehicles.py` now rejects a base that already contains `dksk_*` columns, and starting from the merged file would mislabel previous DKSK fills as source values.
+- Underlying flow: `scripts/scrape_dksk_vehicles.py` → `scripts/merge_dksk_vehicles.py` (rebuilds from the tidy CSV, never from the old merged `data.csv`) → `scripts/flag_dksk_conflicts.py` (adds `dksk_*`). The merge/flag reports are `../dksk-merge-report.*` and `../dksk-conflict-review.*`.
+- Do not run the old “patch the current `data.csv`” sequence. `scripts/merge_dksk_vehicles.py` now rejects a base that already contains `dksk_*` columns, and starting from the merged file would mislabel previous DKSK fills as source values.
 - Known source inconsistencies are intentional and documented in `README.md` under „Квалитет на податоците“: 910 source rows → 887 records (23 exact duplicates), summary 464/209 vs detail 406/167, and 9 multi-identity plates. Do not “fix” counts, duplicates or conflicts without being asked.
 
 ## App conventions

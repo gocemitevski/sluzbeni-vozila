@@ -189,20 +189,20 @@ python3 generate_pages.py
 актуелниот ДКСК регистар. Инсталирајте ги зависностите еднаш:
 
 ```bash
-pip install -r ../requirements.txt
+pip install -r scripts/requirements.txt
 ```
 
 Потоа, од оваа папка, освежете ги ДКСК податоците и повторно изградете го
 `data.csv`:
 
 ```bash
-python3 ../refresh_dksk.py --scrape --apply
+python3 scripts/refresh_dksk.py --scrape --apply
 ```
 
 Ако е променет и изворниот работен лист, додајте `--normalize`:
 
 ```bash
-python3 ../refresh_dksk.py --normalize --scrape --apply
+python3 scripts/refresh_dksk.py --normalize --scrape --apply
 ```
 
 Без `--apply` се прави пробно извршување: извештаите се обновуваат, но
@@ -216,7 +216,7 @@ python3 ../refresh_dksk.py --normalize --scrape --apply
 `../dksk-merge-report.csv`, `../dksk-conflict-review.md` и
 `../dksk-conflict-review.csv`. Ако во извештајот се појави дел
 „Unmapped DKSK makes“, додајте ја новата марка во `MAKE_MAP` во
-`../merge_dksk_vehicles.py` и повторете го освежувањето.
+`scripts/merge_dksk_vehicles.py` и повторете го освежувањето.
 
 Нема чекор за изградба и апликацијата не користи библиотеки од трети страни;
 зависностите се потребни само за освежување на податоците.
