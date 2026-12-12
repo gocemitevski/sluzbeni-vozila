@@ -17,12 +17,12 @@
     conflict: 'Различно од ДКСК',
     institution_mismatch: 'Несовпаѓање со ДКСК',
   };
-  const DKSK_NOTE_LABELS = {
-    'Plate not found in DKSK registry': 'Ознаката не е пронајдена во регистарот на ДКСК.',
-    'No usable registration plate': 'Нема употреблива регистарска ознака.',
-    'Existing data already complete and compatible': 'Постоечките податоци се целосни и компатибилни.',
-    'DKSK institution is clearly unrelated': 'Институцијата во ДКСК е очигледно неповрзана.',
-  };
+  const DKSK_GENERIC_NOTES = new Set([
+    'Plate not found in DKSK registry',
+    'No usable registration plate',
+    'Existing data already complete and compatible',
+    'DKSK institution is clearly unrelated',
+  ]);
   const PLATE_LOOKALIKES = {
     А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
     О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
@@ -169,9 +169,9 @@
     if (!checks.length) return '';
     return checks.map(({ status, note }) => {
       const label = DKSK_STATUS_LABELS[status] || status;
-      const noteText = DKSK_NOTE_LABELS[note] || note;
+      const showNote = note && !DKSK_GENERIC_NOTES.has(note);
       const tone = status === 'plate_not_found' ? 'warn' : 'info';
-      return `${badge(label, tone)}${noteText ? ` <span class="muted">${esc(noteText)}</span>` : ''}`;
+      return `${badge(label, tone)}${showNote ? ` <span class="muted">${esc(note)}</span>` : ''}`;
     }).join('<br>');
   }
 
