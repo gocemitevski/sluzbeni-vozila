@@ -12,7 +12,7 @@
   const DKSK_STATUS_LABELS = {
     matched: 'Се совпаѓа со ДКСК',
     filled: 'Дополнето од ДКСК',
-    plate_not_found: 'Не е пронајдено во ДКСК',
+    plate_not_found: 'Не е пронајдено во регистарот на ДКСК',
     no_plate: 'Без употреблива табличка',
     conflict: 'Различно од ДКСК',
     institution_mismatch: 'Несовпаѓање со ДКСК',
