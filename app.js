@@ -16,6 +16,8 @@
     no_plate: 'Без употреблива табличка',
     conflict: 'Различно од ДКСК',
     institution_mismatch: 'Несовпаѓање со ДКСК',
+    ambiguous: 'Различни податоци во ДКСК',
+    unmapped_make: 'Непрепозната марка во ДКСК',
   };
   const DKSK_GENERIC_NOTES = new Set([
     'Plate not found in DKSK registry',
@@ -23,6 +25,14 @@
     'Existing data already complete and compatible',
     'DKSK institution is clearly unrelated',
   ]);
+  const DKSK_NOTE_LABELS = {
+    'Multiple conflicting DKSK values for this plate': 'ДКСК има повеќе различни податоци за оваа ознака.',
+  };
+
+  function dkskNoteText(note) {
+    if (DKSK_NOTE_LABELS[note]) return DKSK_NOTE_LABELS[note];
+    return String(note ?? '').replace(/^Unmapped DKSK make:\s*/i, 'Непрепозната марка во ДКСК: ');
+  }
   const PLATE_LOOKALIKES = {
     А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
     О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
@@ -177,8 +187,8 @@
     return `<div class="dksk-checks">${checks.map(({ status, note }) => {
       const label = DKSK_STATUS_LABELS[status] || status;
       const showNote = note && !DKSK_GENERIC_NOTES.has(note);
-      const tone = status === 'plate_not_found' ? 'warn' : 'info';
-      return `<div class="dksk-check">${badge(label, tone)}${showNote ? `<span class="muted">${esc(note)}</span>` : ''}</div>`;
+      const tone = ['plate_not_found', 'ambiguous', 'unmapped_make'].includes(status) ? 'warn' : 'info';
+      return `<div class="dksk-check">${badge(label, tone)}${showNote ? `<span class="muted">${esc(dkskNoteText(note))}</span>` : ''}</div>`;
     }).join('')}</div>`;
   }
 

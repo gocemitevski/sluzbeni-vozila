@@ -16,9 +16,13 @@
 
 ## Data pipeline (`../`, untracked)
 
-- Source workbook: `../analiza-za-sluzbeni-vozila.xlsx`. `../normalize_data.py` writes `../analiza-za-sluzbeni-vozila-tidy.csv` and the normalized workbook; install deps with `pip install -r ../requirements.txt`.
-- `data.csv` is the app input: normalized source + DKSK metadata + manual date-separator fixes. Do **not** overwrite it with the tidy CSV or casually rerun the merge/flag scripts; that drops `dksk_*` metadata and date fixes.
-- DKSK flow: `../scrape_dksk_vehicles.py` → `../merge_dksk_vehicles.py --apply` (fills brand/model/year) → `../flag_dksk_conflicts.py` (adds `dksk_*`). The merge/flag steps assume a pre-merge file; rerunning them on the merged CSV relabels `filled` rows as `matched` and changes reporting.
+- Source workbook: `../analiza-za-sluzbeni-vozila.xlsx`. `../normalize_data.py` writes `../analiza-za-sluzbeni-vozila-tidy.csv` and the normalized workbook; install deps with `pip install -r ../requirements.txt`. Date-separator fixes are part of normalization, so rebuilding the tidy CSV does not reintroduce the old `1/26/2015` and comma-date typos.
+- `data.csv` is generated from the normalized tidy CSV plus DKSK metadata; do not hand-edit it. The safe wrapper is `../refresh_dksk.py`:
+  - `python3 ../refresh_dksk.py --scrape --apply` after DKSK publishes new data,
+  - add `--normalize` when the source workbook also changed,
+  - omit `--apply` for a dry run; add `--generate-pages` to run `generate_pages.py` after applying.
+- Underlying flow: `../scrape_dksk_vehicles.py` → `../merge_dksk_vehicles.py` (rebuilds from the tidy CSV, never from the old merged `data.csv`) → `../flag_dksk_conflicts.py` (adds `dksk_*`). The merge/flag reports are `dksk-merge-report.*` and `dksk-conflict-review.*`.
+- Do not run the old “patch the current `data.csv`” sequence. `merge_dksk_vehicles.py` now rejects a base that already contains `dksk_*` columns, and starting from the merged file would mislabel previous DKSK fills as source values.
 - Known source inconsistencies are intentional and documented in `README.md` under „Квалитет на податоците“: 910 source rows → 887 records (23 exact duplicates), summary 464/209 vs detail 406/167, and 9 multi-identity plates. Do not “fix” counts, duplicates or conflicts without being asked.
 
 ## App conventions
