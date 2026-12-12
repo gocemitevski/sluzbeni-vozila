@@ -127,6 +127,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.55 "PT Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -347,7 +349,7 @@ html[data-theme="light"] .icon-button .theme-moon { display: block; }
 .nav-search .btn.search-submit { width: 47px; }
 
 /* Layout */
-main { padding: 28px 0 32px; }
+main { padding: 28px 0 32px; flex: 1 0 auto; }
 
 .view { display: block; }
 .hidden { display: none !important; }
