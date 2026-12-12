@@ -821,7 +821,6 @@
     const institutions = [...car.institutions];
     const brands = uniq([...car.brands]);
     const years = uniq([...car.years]);
-    const models = uniq([...car.models]);
     const usages = uniq([...car.usages]);
     const limits = uniq(records.map(limitText));
     const legalBases = uniq(records.map((rec) => rec.basis));
@@ -834,9 +833,40 @@
     const extraUsages = uniq(records.map((rec) => rec.usage)).filter((value) => !usages.includes(value));
     const flags = carFlags(car);
 
+    const combos = new Map();
+    for (const rec of records) {
+      const key = [rec.brand, rec.model, rec.year].join('|');
+      if (!combos.has(key)) {
+        combos.set(key, {
+          brand: rec.brand,
+          model: rec.model,
+          year: rec.year,
+          records: 0,
+          institutions: new Set(),
+        });
+      }
+      const combo = combos.get(key);
+      combo.records += 1;
+      combo.institutions.add(rec.subject);
+    }
+    const comboRows = [...combos.values()]
+      .sort((a, b) => a.brand.localeCompare(b.brand, 'mk')
+        || a.model.localeCompare(b.model, 'mk')
+        || a.year.localeCompare(b.year, 'mk', { numeric: true }))
+      .map((combo) => `<tr>
+        <td>${valueOr(combo.brand, 'Не е евидентирана')}</td>
+        <td>${valueOr(combo.model, 'Не е евидентиран')}</td>
+        <td>${valueOr(combo.year, 'Не е евидентирана')}</td>
+        <td class="num">${combo.records}</td>
+        <td class="num">${combo.institutions.size}</td>
+      </tr>`).join('');
+    const profileSubtitle = combos.size === 1
+      ? vehicleText(car)
+      : `${countLabel(combos.size, 'комбинација', 'комбинации', 'комбинации')} на марка, модел и година`;
+
     const notes = [];
     if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
-      notes.push(`Оваа ознака е поврзана со ${countLabel(brands.length, 'марка', 'марки', 'марки')} и ${countLabel(years.length, 'година', 'години', 'години')}: ${esc(brands.join(', '))}${years.length ? `; ${esc(years.join(', '))}` : ''}. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
+      notes.push(`Оваа ознака е поврзана со ${countLabel(brands.length, 'марка', 'марки', 'марки')} и ${countLabel(years.length, 'година', 'години', 'години')}. Комбинациите се прикажани во табелата „Марка, модел и година“. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
     }
     if (car.institutions.size > 1) {
       notes.push(`Ознаката се појавува под ${countLabel(car.institutions.size, 'институција', 'институции', 'институции')}. Проверете дали е споделено возило или грешка при внес.`);
@@ -875,7 +905,7 @@
         <div>
           <div class="eyebrow">Регистарска ознака</div>
           <h3 class="profile-plate plate-mark"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(car.plate)}</span></h3>
-          <p class="profile-sub">${esc(vehicleText(car))}</p>
+          <p class="profile-sub">${esc(profileSubtitle)}</p>
           <div class="badges">${renderFlags(flags)}</div>
         </div>
         <div class="profile-actions">
@@ -899,14 +929,24 @@
         ${kpi('Без правен основ', car.noBasis, 'записи без правен основ')}
       </div>
 
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Марка, модел и година</h3><p class="muted">Секој ред е комбинација евидентирана во изворот</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">Марка, модел и година за регистарската ознака</caption>
+            <thead><tr><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
+            <tbody>${comboRows}</tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="grid two">
         <div class="card">
           <div class="card-head"><div><h3>Возило и институции</h3><p class="muted">Што е евидентирано за оваа ознака</p></div></div>
           <dl class="facts">
             <dt>${institutions.length === 1 ? 'Одговорна институција' : 'Одговорни институции'}</dt><dd>${institutions.length ? institutions.map(instButton).join(' ') : '<span class="muted">Не е евидентирано</span>'}</dd>
-            <dt>Марка</dt><dd>${listText(brands)}</dd>
-            <dt>Модел</dt><dd>${listText(models)}</dd>
-            <dt>Година</dt><dd>${listText(years)}</dd>
             <dt>Начин на користење</dt><dd>${chips(usages)}</dd>
             ${extraUsages.length ? `<dt>Опис на користење (извор)</dt><dd>${listText(extraUsages)}</dd>` : ''}
             <dt>Лимит на гориво</dt><dd>${listText(limits)}</dd>
