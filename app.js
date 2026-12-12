@@ -823,7 +823,6 @@
     const years = uniq([...car.years]);
     const usages = uniq([...car.usages]);
     const limits = uniq(records.map(limitText));
-    const legalBases = uniq(records.map((rec) => rec.basis));
     const approvers = uniq(records.map((rec) => rec.approver));
     const mileage = uniq(records.map((rec) => rec.mileageLog));
     const travelOrders = uniq(records.map((rec) => rec.travelOrder));
@@ -859,6 +858,30 @@
     const profileSubtitle = combos.size === 1
       ? vehicleText(car)
       : `${countLabel(combos.size, 'комбинација', 'комбинации', 'комбинации')} на марка, модел и година`;
+
+    const basisMap = new Map();
+    for (const rec of records) {
+      const key = rec.basis || '';
+      if (!basisMap.has(key)) {
+        basisMap.set(key, { basis: rec.basis, records: 0, names: new Set(), approvers: new Set() });
+      }
+      const entry = basisMap.get(key);
+      entry.records += 1;
+      rec.names.forEach((name) => entry.names.add(name));
+      if (rec.approver) entry.approvers.add(rec.approver);
+    }
+    const basisRows = [...basisMap.values()]
+      .sort((a, b) => {
+        if (!a.basis && b.basis) return 1;
+        if (a.basis && !b.basis) return -1;
+        return a.basis.localeCompare(b.basis, 'mk') || b.records - a.records;
+      })
+      .map((entry) => `<tr>
+        <td>${valueOr(entry.basis, 'Не е евидентиран')}</td>
+        <td>${entry.approvers.size ? listText([...entry.approvers]) : '<span class="muted">Не е евидентиран</span>'}</td>
+        <td class="num">${entry.names.size}</td>
+        <td class="num">${entry.records}</td>
+      </tr>`).join('');
 
     const notes = [];
     if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
@@ -952,7 +975,6 @@
             <dt>Одобрувач</dt><dd>${listText(approvers)}</dd>
             <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend)}</dd>
             <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly)}</dd>
-            <dt>Правен основ</dt><dd>${listText(legalBases)}</dd>
             ${car.dkskChecks.size ? `<dt>Проверка на ДКСК</dt><dd>${dkskCheckHtml(car)}</dd>` : ''}
           </dl>
         </div>
@@ -960,6 +982,19 @@
         <div class="card">
           <div class="card-head"><div><h3>Зошто ова возило е значајно</h3><p class="muted">Автоматски проверки</p></div></div>
           <ul class="flag-list">${notes.map((note) => `<li>${note}</li>`).join('')}</ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Правен основ и овластувања</h3><p class="muted">Групирано по правен основ</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">Правен основ и овластувања за регистарската ознака</caption>
+            <thead><tr><th scope="col">Правен основ</th><th scope="col">Одобрувач</th><th scope="col" class="num">Корисници</th><th scope="col" class="num">Записи во изворот</th></tr></thead>
+            <tbody>${basisRows}</tbody>
+          </table>
         </div>
       </div>
 
