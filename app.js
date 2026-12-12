@@ -584,7 +584,7 @@
     document.getElementById('overview-kpis').innerHTML = [
       heroStat(plural(state.institutions.length, 'Институција', 'Институции', 'Институции'), state.institutions.length, `${withCars} со возила`),
       heroStat(plural(state.cars.length, 'Возило', 'Возила', 'Возила'), state.cars.length, `${carsWithBrand} со марка`),
-      heroStat(plural(totalRecords, 'Запис', 'Записи', 'Записи'), totalRecords, `${noPlate} без регистарска табличка`),
+      heroStat(plural(totalRecords, 'Запис', 'Записи', 'Записи'), totalRecords, `${noPlate} без регистрација`),
       heroStat(plural(state.brands.length, 'Марка', 'Марки', 'Марки'), state.brands.length, plural(state.brands.length, 'различен производител', 'различни производители', 'различни производители')),
     ].join('');
 
@@ -679,7 +679,7 @@
     const institutionVerb = plural(state.institutions.length, 'поседува', 'поседуваат', 'поседуваат');
     const usage247Verb = plural(total247, 'се користи', 'се користат', 'се користат');
     const unregisteredVerb = plural(totalUnregistered, 'е без', 'се без', 'се без');
-    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} ${institutionVerb} ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} ${usage247Verb} 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} ${unregisteredVerb} регистарска табличка.`;
+    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} ${institutionVerb} ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} ${usage247Verb} 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} ${unregisteredVerb} регистрација.`;
     document.getElementById('institutions-summary').textContent = summary;
   }
 
@@ -778,10 +778,10 @@
 
     const unassignedCard = inst.unassigned.length
       ? `<div class="card">
-          <div class="card-head"><div><h3>Записи без регистарска табличка</h3><p class="muted">${countLabel(inst.unassigned.length, 'запис', 'записи', 'записи')} ${plural(inst.unassigned.length, 'не е поврзан', 'не се поврзани', 'не се поврзани')} со конкретно возило</p></div></div>
+          <div class="card-head"><div><h3>Записи без регистрација</h3><p class="muted">${countLabel(inst.unassigned.length, 'запис', 'записи', 'записи')} ${plural(inst.unassigned.length, 'не е поврзан', 'не се поврзани', 'не се поврзани')} со конкретно возило</p></div></div>
           <div class="table-wrap tall">
             <table class="data-table">
-              <caption class="sr-only">Записи без регистарска табличка за институцијата</caption>
+              <caption class="sr-only">Записи без регистрација за институцијата</caption>
               <thead><tr><th scope="col">Корисник</th><th scope="col">Функција</th><th scope="col">Начин на користење</th><th scope="col">Правен основ</th></tr></thead>
               <tbody>${unassignedRows}</tbody>
             </table>
@@ -1334,7 +1334,7 @@
 
     document.getElementById('quality-kpis').innerHTML = [
       kpi('Записи', total, 'во нормализираните податоци'),
-      kpi('Без регистарска табличка', noPlate, recordPct(noPlate)),
+      kpi('Без регистрација', noPlate, recordPct(noPlate)),
       kpi('Без марка', missingBrand, recordPct(missingBrand)),
       kpi('Без година', missingYear, recordPct(missingYear)),
       kpi('Без начин на користење', missingUsage, recordPct(missingUsage)),
@@ -1388,8 +1388,8 @@
     document.getElementById('quality-unassigned').innerHTML = groups.length
       ? `<div class="table-wrap tall">
           <table class="data-table">
-            <caption class="sr-only">Институции со записи без регистарска табличка</caption>
-            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Записи без регистарска табличка</th><th scope="col">Примери</th></tr></thead>
+            <caption class="sr-only">Институции со записи без регистрација</caption>
+            <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Записи без регистрација</th><th scope="col">Примери</th></tr></thead>
             <tbody>${groups.map((inst) => {
               const examples = uniq(inst.unassigned.flatMap((rec) => rec.names)).slice(0, 3);
               return `<tr>
@@ -1400,7 +1400,7 @@
             }).join('')}</tbody>
           </table>
         </div>`
-      : '<div class="empty">Нема записи без регистарска табличка.</div>';
+      : '<div class="empty">Нема записи без регистрација.</div>';
 
     const conflictPct = Math.round((conflicts.length / state.cars.length) * 100);
     document.getElementById('quality-notes').innerHTML = `<ul>
@@ -1694,7 +1694,7 @@
     } else if (page === 'quality') {
       showView('quality');
       setTitle('За податоците');
-      setDescription('Преглед на квалитетот на податоците: записи без регистарска табличка, празни полиња и конфликтни ознаки.');
+      setDescription('Преглед на квалитетот на податоците: записи без регистрација, празни полиња и конфликтни ознаки.');
     } else {
       showView('overview');
       setTitle('Преглед');
