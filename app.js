@@ -134,6 +134,10 @@
     return `<a class="plate-link plate-mark" href="/car/${encodeURIComponent(plate)}" title="Отвори профил на возило ${esc(plate)}"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(plate)}</span></a>`;
   }
 
+  function plateWithDksk(car) {
+    return `<span class="plate-badge-pair">${plateButton(car.plate)}${dkskBadge(car)}</span>`;
+  }
+
   function instButton(name) {
     return `<a class="text-link" href="${institutionHref(name)}" title="Отвори институција: ${esc(name)}">${esc(name)}</a>`;
   }
@@ -186,7 +190,7 @@
 
   function dkskBadge(car) {
     if (!car.dkskConflicts || !car.dkskConflicts.size) return '';
-    return ` ${badge('ДКСК', 'warn', 'Регистарот на ДКСК има различен податок за оваа ознака.')}`;
+    return badge('ДКСК', 'warn', 'Регистарот на ДКСК има различен податок за оваа ознака.');
   }
 
   function dkskCheckHtml(car) {
@@ -1194,7 +1198,7 @@
             <caption class="sr-only">Пронајдени возила</caption>
             <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Корисници</th></tr></thead>
             <tbody>${shown.map((car) => `<tr>
-              <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
+              <td>${plateWithDksk(car)}</td>
               <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
               <td>${vehicleModelHtml(car)}</td>
               <td>${car.years.size ? listText([...car.years]) : '<span class="muted">Не е евидентирана</span>'}</td>
@@ -1243,7 +1247,7 @@
       const yearValues = uniq([...car.years]);
       const institutions = [...car.institutions];
       return `<tr>
-        <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
+        <td>${plateWithDksk(car)}</td>
         <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
         <td>${vehicleModelHtml(car)}</td>
         <td>${yearValues.length ? esc(yearValues.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>

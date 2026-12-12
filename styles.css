@@ -690,6 +690,7 @@ html[data-theme="light"] .overview-hero::before {
   background: var(--plate-red-hover);
   text-decoration: none;
 }
+.plate-badge-pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .plate-mark .plate-band {
   display: flex;
   align-items: flex-end;
