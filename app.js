@@ -789,6 +789,11 @@
       <div class="kpis">
         ${kpi('Возила', inst.cars.size, 'единствени регистрации')}
         ${kpi('Записи', inst.records.length, 'редови во изворот')}
+        ${kpi(
+          'Најчеста марка',
+          inst.topBrand || 'Нема',
+          inst.topBrand ? countLabel(inst.topBrandCount, 'возило', 'возила', 'возила') : '',
+        )}
         ${kpi('Возила 24/7', inst.has247Cars.size, 'деноноќно користење')}
       </div>
 

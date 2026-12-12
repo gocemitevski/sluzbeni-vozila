@@ -434,6 +434,7 @@ main { padding: 28px 0 32px; flex: 1 0 auto; display: flex; flex-direction: colu
   letter-spacing: -0.03em;
   margin: 5px 0 2px;
   color: var(--accent);
+  overflow-wrap: anywhere;
 }
 .kpi-note { color: var(--muted); font-size: 12px; line-height: 1.35; }
 
