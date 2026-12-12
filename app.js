@@ -12,7 +12,7 @@
   const DKSK_STATUS_LABELS = {
     matched: 'Се совпаѓа со ДКСК',
     filled: 'Дополнето од ДКСК',
-    plate_not_found: 'Не е пронајдено во регистарот на ДКСК',
+    plate_not_found: 'Не е пронајдено во Регистарот на ДКСК',
     no_plate: 'Без употреблива табличка',
     conflict: 'Различно од ДКСК',
     institution_mismatch: 'Несовпаѓање со ДКСК',
@@ -155,8 +155,15 @@
     </div>`;
   }
 
+  function capitalizeFirstLetter(text) {
+    const value = String(text ?? '');
+    const index = value.search(/\p{L}/u);
+    if (index === -1) return value;
+    return value.slice(0, index) + value[index].toLocaleUpperCase('mk') + value.slice(index + 1);
+  }
+
   function badge(text, tone = 'info', title = '') {
-    return `<span class="badge ${tone}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
+    return `<span class="badge ${tone}"${title ? ` title="${esc(title)}"` : ''}>${esc(capitalizeFirstLetter(text))}</span>`;
   }
 
   function dkskBadge(car) {
