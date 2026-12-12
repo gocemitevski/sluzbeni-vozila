@@ -20,6 +20,8 @@ Normalization rules
 * Brand names are case-normalized; obvious misspellings are corrected.
 * Numeric dates in function and legal-basis text use D.M.YYYY; common
   slash/comma separators and swapped US month/day dates are repaired.
+* Abbreviation and punctuation spacing is repaired in function and legal-basis
+  text (for example ``бр.02`` → ``бр. 02`` and ``сл.возило`` → ``сл. возило``).
 * Yes/no fields are standardized to "да"/"не".
 * Purely numeric amounts are stored as numbers.
 * Exact duplicate records are removed from the tidy export.
@@ -333,6 +335,28 @@ def add_acting_dot(text):
     return re.sub(r"(?i)\b(в)\.\s*(д)(?!\.)", r"\1.\2.", text)
 
 
+REFERENCE_ABBREVIATIONS = (
+    "бр", "сл", "год", "гр", "ул", "фин", "Уп", "Пред", "ген", "дир",
+    "Рак", "тел", "ел", "Су",
+)
+
+
+def normalize_reference_spacing(text):
+    """Repair spacing around common abbreviations and punctuation."""
+    text = re.sub(r"(?<=[А-Яа-я])бр\.", " бр.", text, flags=re.I)
+    for abbr in REFERENCE_ABBREVIATIONS:
+        pattern = re.compile(
+            rf"(?<![А-Яа-я]){re.escape(abbr)}\.(?=[А-Яа-яA-Za-z0-9])",
+            re.I,
+        )
+        text = pattern.sub(lambda match: f"{match.group(0)[:-1]}. ", text)
+    text = re.sub(r"(?<![А-Яа-я])бр(?=\d)", "бр. ", text, flags=re.I)
+    text = re.sub(r"(?<=\d)(од|година|год)\b", r" \1", text, flags=re.I)
+    text = re.sub(r"\s+([,;.])", r"\1", text)
+    text = re.sub(r"([,;])(?=[А-Яа-яA-Za-z])", r"\1 ", text)
+    return text
+
+
 def normalize_numeric_dates(text):
     """Repair date-like numeric strings without touching already dotted dates.
 
@@ -356,13 +380,14 @@ def normalize_basis(value):
     text = clean_text(value)
     if not isinstance(text, str):
         return text
-    return normalize_numeric_dates(add_acting_dot(text))
+    return normalize_numeric_dates(add_acting_dot(normalize_reference_spacing(text)))
 
 
 def normalize_function(value):
     text = clean_text(value)
     if not isinstance(text, str):
         return text
+    text = normalize_reference_spacing(text)
     text = re.sub(r"\s+-\s+", " - ", text)
     text = text.strip(" ,")
     if not text:
