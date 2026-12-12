@@ -36,8 +36,9 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
 WORKSPACE = APP_DIR.parent
-BASE_CSV = WORKSPACE / "analiza-za-sluzbeni-vozila-tidy.csv"
-DKSK_CSV = WORKSPACE / "dksk-vehicles.csv"
+SOURCE_DIR = APP_DIR / "source-data"
+BASE_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
+DKSK_CSV = SOURCE_DIR / "dksk-vehicles.csv"
 APP_CSV = APP_DIR / "data.csv"
 MERGE_REPORT = WORKSPACE / "dksk-merge-report.csv"
 REVIEW_CSV = WORKSPACE / "dksk-conflict-review.csv"
@@ -120,7 +121,7 @@ def main() -> int:
     parser.add_argument(
         "--scrape",
         action="store_true",
-        help="Refresh dksk-vehicles.csv from dksk.org.mk before merging",
+        help="Refresh source-data/dksk-vehicles.csv from dksk.org.mk before merging",
     )
     parser.add_argument(
         "--normalize",
@@ -136,13 +137,13 @@ def main() -> int:
         "--base",
         type=Path,
         default=BASE_CSV,
-        help="Normalized tidy CSV (default: analiza-za-sluzbeni-vozila-tidy.csv)",
+        help="Normalized tidy CSV (default: source-data/analiza-za-sluzbeni-vozila-tidy.csv)",
     )
     parser.add_argument(
         "--dksk",
         type=Path,
         default=DKSK_CSV,
-        help="DKSK scrape CSV (default: dksk-vehicles.csv)",
+        help="DKSK scrape CSV (default: source-data/dksk-vehicles.csv)",
     )
     parser.add_argument(
         "--target",
@@ -168,7 +169,7 @@ def main() -> int:
 
     if args.normalize and args.base != BASE_CSV:
         raise SystemExit(
-            "--normalize writes analiza-za-sluzbeni-vozila-tidy.csv; "
+            "--normalize writes source-data/analiza-za-sluzbeni-vozila-tidy.csv; "
             "use the default --base or run normalize_data.py separately."
         )
     if args.generate_pages and args.target.resolve() != APP_CSV.resolve():

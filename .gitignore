@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
+*.part
 .DS_Store
+~$*
+.~lock.*
+source-data/analiza-za-sluzbeni-vozila-normalized.xlsx

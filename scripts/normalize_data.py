@@ -41,10 +41,10 @@ from openpyxl.utils import get_column_letter
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
-WORKSPACE = APP_DIR.parent
-SRC = WORKSPACE / "analiza-za-sluzbeni-vozila.xlsx"
-OUT_XLSX = WORKSPACE / "analiza-za-sluzbeni-vozila-normalized.xlsx"
-OUT_CSV = WORKSPACE / "analiza-za-sluzbeni-vozila-tidy.csv"
+SOURCE_DIR = APP_DIR / "source-data"
+SRC = SOURCE_DIR / "analiza-za-sluzbeni-vozila.xlsx"
+OUT_XLSX = SOURCE_DIR / "analiza-za-sluzbeni-vozila-normalized.xlsx"
+OUT_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
 
 MAX_YEAR = date.today().year
 

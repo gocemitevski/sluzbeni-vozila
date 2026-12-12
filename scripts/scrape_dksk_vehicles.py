@@ -25,8 +25,8 @@ USER_AGENT = "ServiceVehicleRegistry/1.0 (+https://dksk.org.mk/vehicles/)"
 FIELDS = ["institution", "make", "year", "plate", "source_page"]
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
-WORKSPACE = APP_DIR.parent
-DEFAULT_OUTPUT = WORKSPACE / "dksk-vehicles.csv"
+SOURCE_DIR = APP_DIR / "source-data"
+DEFAULT_OUTPUT = SOURCE_DIR / "dksk-vehicles.csv"
 
 
 def fetch_page(

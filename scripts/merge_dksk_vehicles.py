@@ -32,9 +32,10 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
 WORKSPACE = APP_DIR.parent
-BASE_CSV = WORKSPACE / "analiza-za-sluzbeni-vozila-tidy.csv"
+SOURCE_DIR = APP_DIR / "source-data"
+BASE_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
 APP_CSV = APP_DIR / "data.csv"
-DKSK_CSV = WORKSPACE / "dksk-vehicles.csv"
+DKSK_CSV = SOURCE_DIR / "dksk-vehicles.csv"
 REPORT_CSV = WORKSPACE / "dksk-merge-report.csv"
 REPORT_MD = WORKSPACE / "dksk-merge-report.md"
 
@@ -551,7 +552,7 @@ def main() -> int:
         "--base",
         type=Path,
         default=BASE_CSV,
-        help="Normalized tidy CSV to start from (default: analiza-za-sluzbeni-vozila-tidy.csv)",
+        help="Normalized tidy CSV to start from (default: source-data/analiza-za-sluzbeni-vozila-tidy.csv)",
     )
     parser.add_argument(
         "--output",
@@ -585,7 +586,7 @@ def main() -> int:
     if dksk_fields:
         raise SystemExit(
             "The base CSV already contains DKSK metadata. "
-            "Start from analiza-za-sluzbeni-vozila-tidy.csv so old DKSK "
+            "Start from source-data/analiza-za-sluzbeni-vozila-tidy.csv so old DKSK "
             "values are not treated as source values."
         )
 
