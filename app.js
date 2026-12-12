@@ -175,32 +175,23 @@
     }).join('<br>');
   }
 
-  function renderFlags(flags, max = 6) {
+  function renderFlags(flags) {
     if (!flags.length) return '<span class="muted">Нема</span>';
-    const shown = flags.slice(0, max).map((f) => badge(f.text, f.tone, f.title)).join('');
-    return `<span class="badges">${shown}${flags.length > max ? badge(`+${flags.length - max}`, 'muted') : ''}</span>`;
+    return `<span class="badges">${flags.map((f) => badge(f.text, f.tone, f.title)).join('')}</span>`;
   }
 
-  function chips(values, max = 4) {
+  function chips(values) {
     const arr = uniq(values);
     if (!arr.length) return '<span class="muted">Не е евидентирано</span>';
     const chip = (v) => `<span class="chip" title="${esc(v)}">${esc(v)}</span>`;
-    const shown = arr.slice(0, max).map(chip).join('');
-    if (arr.length <= max) return `<span class="chips">${shown}</span>`;
-    const rest = arr.slice(max).map(chip).join('');
-    const label = `+${arr.length - max}`;
-    return `<span class="chips expandable">${shown}<span class="expandable-rest" hidden>${rest}</span><button type="button" class="chip more" aria-expanded="false" data-more-label="${esc(label)}">${esc(label)}</button></span>`;
+    return `<span class="chips">${arr.map(chip).join('')}</span>`;
   }
 
-  function listText(values, max = 3, fallback = 'Не е евидентирано') {
+  function listText(values, fallback = 'Не е евидентирано') {
     const arr = uniq(values);
     if (!arr.length) return `<span class="muted">${esc(fallback)}</span>`;
     const item = (v) => `<span title="${esc(v)}">${esc(v)}</span>`;
-    const shown = arr.slice(0, max).map(item).join(' · ');
-    if (arr.length <= max) return `<span class="expandable">${shown}</span>`;
-    const rest = arr.slice(max).map(item).join(' · ');
-    const label = `+${arr.length - max} повеќе`;
-    return `<span class="expandable">${shown}<span class="expandable-rest" hidden> · ${rest}</span> <button type="button" class="more-link" aria-expanded="false" data-more-label="${esc(label)}">${esc(label)}</button></span>`;
+    return `<span>${arr.map(item).join(' · ')}</span>`;
   }
 
   function limitText(rec) {
@@ -234,7 +225,7 @@
   }
 
   function vehicleModelHtml(car) {
-    return listText([...car.models], 2, 'Не е евидентиран');
+    return listText([...car.models], 'Не е евидентиран');
   }
 
   /* ---------- CSV ---------- */
@@ -732,10 +723,10 @@
         </td>
         <td>${vehicleModelHtml(car)}</td>
         <td>${vehicleYears.length ? esc(vehicleYears.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
-        <td>${chips(names, 4)}</td>
-        <td>${chips(usages, 3)}${usageDetails.length ? `<div class="muted">${listText(usageDetails, 2)}</div>` : ''}</td>
-        <td>${limits.length ? listText(limits, 2) : '<span class="muted">Нема</span>'}</td>
-        <td>${renderFlags(flags, 4)}</td>
+        <td>${chips(names)}</td>
+        <td>${chips(usages)}${usageDetails.length ? `<div class="muted">${listText(usageDetails)}</div>` : ''}</td>
+        <td>${limits.length ? listText(limits) : '<span class="muted">Нема</span>'}</td>
+        <td>${renderFlags(flags)}</td>
       </tr>`;
     }).join('');
 
@@ -885,7 +876,7 @@
           <div class="eyebrow">Регистарска ознака</div>
           <h3 class="profile-plate plate-mark"><span class="plate-band" aria-hidden="true">NMK</span><span class="plate-text">${esc(car.plate)}</span></h3>
           <p class="profile-sub">${esc(vehicleText(car))}</p>
-          <div class="badges">${renderFlags(flags, 10)}</div>
+          <div class="badges">${renderFlags(flags)}</div>
         </div>
         <div class="profile-actions">
           <button class="icon-button small" type="button" id="copy-plate" aria-label="Копирај ознака" title="Копирај ознака">
@@ -913,19 +904,19 @@
           <div class="card-head"><div><h3>Возило и институции</h3><p class="muted">Што е евидентирано за оваа ознака</p></div></div>
           <dl class="facts">
             <dt>${institutions.length === 1 ? 'Одговорна институција' : 'Одговорни институции'}</dt><dd>${institutions.length ? institutions.map(instButton).join(' ') : '<span class="muted">Не е евидентирано</span>'}</dd>
-            <dt>Марка</dt><dd>${listText(brands, 4)}</dd>
-            <dt>Модел</dt><dd>${listText(models, 4)}</dd>
-            <dt>Година</dt><dd>${listText(years, 4)}</dd>
-            <dt>Начин на користење</dt><dd>${chips(usages, 5)}</dd>
-            ${extraUsages.length ? `<dt>Опис на користење (извор)</dt><dd>${listText(extraUsages, 3)}</dd>` : ''}
-            <dt>Лимит на гориво</dt><dd>${listText(limits, 4)}</dd>
-            <dt>Ограничувања</dt><dd>${listText(restrictions, 3)}</dd>
-            <dt>Евиденција за поминати км</dt><dd>${listText(mileage, 3)}</dd>
-            <dt>Патен налог</dt><dd>${listText(travelOrders, 3)}</dd>
-            <dt>Одобрувач</dt><dd>${listText(approvers, 3)}</dd>
-            <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
-            <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly, 2)}</dd>
-            <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
+            <dt>Марка</dt><dd>${listText(brands)}</dd>
+            <dt>Модел</dt><dd>${listText(models)}</dd>
+            <dt>Година</dt><dd>${listText(years)}</dd>
+            <dt>Начин на користење</dt><dd>${chips(usages)}</dd>
+            ${extraUsages.length ? `<dt>Опис на користење (извор)</dt><dd>${listText(extraUsages)}</dd>` : ''}
+            <dt>Лимит на гориво</dt><dd>${listText(limits)}</dd>
+            <dt>Ограничувања</dt><dd>${listText(restrictions)}</dd>
+            <dt>Евиденција за поминати км</dt><dd>${listText(mileage)}</dd>
+            <dt>Патен налог</dt><dd>${listText(travelOrders)}</dd>
+            <dt>Одобрувач</dt><dd>${listText(approvers)}</dd>
+            <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend)}</dd>
+            <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly)}</dd>
+            <dt>Правен основ</dt><dd>${listText(legalBases)}</dd>
             ${car.dkskChecks.size ? `<dt>Проверка на ДКСК</dt><dd>${dkskCheckHtml(car)}</dd>` : ''}
           </dl>
         </div>
@@ -1065,7 +1056,7 @@
               <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
               <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
               <td>${vehicleModelHtml(car)}</td>
-              <td>${car.years.size ? listText([...car.years], 2) : '<span class="muted">Не е евидентирана</span>'}</td>
+              <td>${car.years.size ? listText([...car.years]) : '<span class="muted">Не е евидентирана</span>'}</td>
               <td>${[...car.institutions].slice(0, 2).map((name) => esc(name)).join(' · ')}${car.institutions.size > 2 ? ` +${car.institutions.size - 2}` : ''}</td>
               <td class="num">${car.names.size}</td>
             </tr>`).join('')}</tbody>
@@ -1085,9 +1076,9 @@
             <thead><tr><th scope="col">Корисник</th><th scope="col">Функции</th><th scope="col">Институции</th><th scope="col">Возила</th></tr></thead>
             <tbody>${shown.map((driver) => `<tr>
               <td><strong>${esc(driver.name)}</strong></td>
-              <td>${chips([...driver.functions], 3)}</td>
+              <td>${chips([...driver.functions])}</td>
               <td>${[...driver.institutions].slice(0, 2).map((name) => esc(name)).join(' · ')}${driver.institutions.size > 2 ? ` +${driver.institutions.size - 2}` : ''}</td>
-              <td>${chips([...driver.plates], 4)}</td>
+              <td>${chips([...driver.plates])}</td>
             </tr>`).join('')}</tbody>
           </table>
         </div>
@@ -1115,7 +1106,7 @@
         <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
         <td>${vehicleModelHtml(car)}</td>
         <td>${yearValues.length ? esc(yearValues.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
-        <td><span class="cell-clamp">${institutions.map((name) => instButton(name)).join(' · ')}</span></td>
+        <td>${institutions.map((name) => instButton(name)).join(' · ')}</td>
         <td class="num">${car.names.size}</td>
         <td>${car.has247 ? 'Да' : 'Не'}</td>
         <td>${car.hasCost ? 'Да' : 'Не'}</td>
@@ -1178,7 +1169,7 @@
 
     const brandRows = brands.map((entry) => `<tr>
       <td><a class="text-link" href="/search?q=${encodeURIComponent(entry.brand)}">${esc(entry.brand)}</a></td>
-      <td>${listText([...entry.models], 3)}</td>
+      <td>${listText([...entry.models])}</td>
       <td class="num">${entry.cars.size}</td>
       <td class="num">${entry.records}</td>
       <td class="num">${entry.institutions.size}</td>
@@ -1228,8 +1219,8 @@
             <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка / модел</th><th scope="col">Години</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
             <tbody>${conflicts.map((car) => `<tr>
               <td>${plateButton(car.plate)}</td>
-              <td>${listText([...car.brands], 3)}${car.models.size ? `<span class="muted"> · ${listText([...car.models], 3)}</span>` : ''}</td>
-              <td>${listText([...car.years], 4)}</td>
+              <td>${listText([...car.brands])}${car.models.size ? `<span class="muted"> · ${listText([...car.models])}</span>` : ''}</td>
+              <td>${listText([...car.years])}</td>
               <td class="num">${car.records.length}</td>
               <td class="num">${car.institutions.size}</td>
             </tr>`).join('')}</tbody>
@@ -1268,7 +1259,7 @@
               return `<tr>
                 <td>${instButton(inst.name)}</td>
                 <td class="num">${inst.unassigned.length}</td>
-                <td>${examples.length ? chips(examples, 3) : '<span class="muted">Нема имиња на корисници</span>'}</td>
+                <td>${examples.length ? chips(examples) : '<span class="muted">Нема имиња на корисници</span>'}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
@@ -1764,18 +1755,6 @@
     });
 
     document.addEventListener('click', (event) => {
-      const more = event.target.closest('.more-link, .chip.more');
-      if (more) {
-        const group = more.closest('.expandable');
-        const rest = group?.querySelector('.expandable-rest');
-        if (rest) {
-          const expand = more.getAttribute('aria-expanded') !== 'true';
-          more.setAttribute('aria-expanded', String(expand));
-          rest.hidden = !expand;
-          more.textContent = expand ? 'Помалку' : more.dataset.moreLabel;
-        }
-      }
-
       const copy = event.target.closest('#copy-plate');
       if (copy) {
         const plate = currentCarPlate || document.querySelector('.profile-plate .plate-text')?.textContent?.trim();
