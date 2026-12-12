@@ -18,14 +18,14 @@
     }
   }
   const DKSK_STATUS_LABELS = {
-    matched: 'Се совпаѓа со ДКСК',
-    filled: 'Дополнето од ДКСК',
+    matched: 'Се совпаѓа со Регистарот на ДКСК',
+    filled: 'Дополнето од Регистарот на ДКСК',
     plate_not_found: 'Не е пронајдено во Регистарот на ДКСК',
     no_plate: 'Без употреблива табличка',
-    conflict: 'Различно од ДКСК',
-    institution_mismatch: 'Несовпаѓање со ДКСК',
-    ambiguous: 'Различни податоци во ДКСК',
-    unmapped_make: 'Непрепозната марка во ДКСК',
+    conflict: 'Различно од Регистарот на ДКСК',
+    institution_mismatch: 'Несовпаѓање со Регистарот на ДКСК',
+    ambiguous: 'Различни податоци во Регистарот на ДКСК',
+    unmapped_make: 'Непрепозната марка во Регистарот на ДКСК',
   };
   const DKSK_GENERIC_NOTES = new Set([
     'Plate not found in DKSK registry',
@@ -34,12 +34,12 @@
     'DKSK institution is clearly unrelated',
   ]);
   const DKSK_NOTE_LABELS = {
-    'Multiple conflicting DKSK values for this plate': 'ДКСК има повеќе различни податоци за оваа ознака.',
+    'Multiple conflicting DKSK values for this plate': 'Регистарот на ДКСК има повеќе различни податоци за оваа ознака.',
   };
 
   function dkskNoteText(note) {
     if (DKSK_NOTE_LABELS[note]) return DKSK_NOTE_LABELS[note];
-    return String(note ?? '').replace(/^Unmapped DKSK make:\s*/i, 'Непрепозната марка во ДКСК: ');
+    return String(note ?? '').replace(/^Unmapped DKSK make:\s*/i, 'Непрепозната марка во Регистарот на ДКСК: ');
   }
   const PLATE_LOOKALIKES = {
     А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
@@ -915,7 +915,7 @@
       const hasConflict = [...car.dkskConflicts.values()].some((entry) => entry.status === 'conflict');
       flags.push({
         tone: 'warn',
-        text: hasConflict ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со ДКСК',
+        text: hasConflict ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со Регистарот на ДКСК',
         title: 'Регистарот на ДКСК има различен податок за оваа ознака.',
       });
     }
@@ -1028,14 +1028,14 @@
     if (!car.years.size) notes.push('Годината не е евидентирана.');
     if (car.dkskConflicts.size) {
       for (const entry of car.dkskConflicts.values()) {
-        const label = entry.status === 'conflict' ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со ДКСК';
+        const label = entry.status === 'conflict' ? 'Различно од Регистарот на ДКСК' : 'Несовпаѓање со Регистарот на ДКСК';
         const vehicle = [entry.brand, entry.model].filter(Boolean).join(' ') || entry.make;
         const value = [
           vehicle,
           entry.year ? `(${entry.year})` : '',
           entry.institution ? `во ${entry.institution}` : '',
         ].filter(Boolean).join(' ');
-        notes.push(`<strong>${esc(label)}:</strong> ДКСК наведува ${esc(value)}. Оригиналните податоци од data.gov.mk се задржани.`);
+        notes.push(`<strong>${esc(label)}:</strong> Регистарот на ДКСК наведува ${esc(value)}. Оригиналните податоци од data.gov.mk се задржани.`);
       }
     }
     if (!notes.length) notes.push('Нема значајни предупредувања за оваа ознака.');
@@ -1789,7 +1789,7 @@
     } else {
       showView('overview');
       setTitle('Преглед');
-      setDescription('Преглед на службените возила по институција, овластените корисници и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
+      setDescription('Преглед на службените возила по институција, овластените корисници и профилите на возилата. Податоци од Регистарот на ДКСК, објавени на data.gov.mk.');
     }
 
     if (!routeIndexable) {
