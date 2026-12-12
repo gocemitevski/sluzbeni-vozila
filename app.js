@@ -562,9 +562,9 @@
     if (mostSharedCar) {
       insights.push(insightCard(
         `/car/${encodeURIComponent(mostSharedCar.plate)}`,
-        'Возило со најмногу возачи',
+        'Возило со најмногу корисници',
         mostSharedCar.plate,
-        `${countLabel(mostSharedCar.names.size, 'возач', 'возачи', 'возачи')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
+        `${countLabel(mostSharedCar.names.size, 'корисник', 'корисници', 'корисници')} · ${countLabel(mostSharedCar.institutions.size, 'институција', 'институции', 'институции')}`,
         { plate: true },
       ));
     }
@@ -598,8 +598,8 @@
     document.getElementById('overview-coverage').innerHTML = [
       coverageStat(`${registrationPct}%`, 'записи со регистрација', `${num(withPlate)} од ${num(totalRecords)}`),
       coverageStat(`${brandPct}%`, 'возила со марка', `${num(carsWithBrand)} од ${num(state.cars.length)}`),
-      coverageStat(sharedCars, 'споделени возила', 'со повеќе возачи или институции'),
-      coverageStat(unusedCars, 'возила без возач', 'без евидентиран корисник'),
+      coverageStat(sharedCars, 'споделени возила', 'со повеќе корисници или институции'),
+      coverageStat(unusedCars, 'возила без корисник', 'без евидентиран корисник'),
       coverageStat(costCars, 'возила со трошоци', 'имаат податок за гориво'),
     ].join('');
   }
@@ -684,7 +684,7 @@
     }
     if (records.some(is247)) flags.push({ tone: 'info', text: '24/7' });
     if (records.some((rec) => rec.fuelSpend)) flags.push({ tone: 'info', text: 'има трошоци' });
-    if (!records.some((rec) => rec.names.length)) flags.push({ tone: 'warn', text: 'нема возач' });
+    if (!records.some((rec) => rec.names.length)) flags.push({ tone: 'warn', text: 'нема корисник' });
     if (records.every((rec) => !rec.basis)) flags.push({ tone: 'warn', text: 'нема правен основ' });
     if (records.every((rec) => !rec.approver)) flags.push({ tone: 'warn', text: 'нема одобрувач' });
     if (records.every((rec) => !hasLimit(rec))) flags.push({ tone: 'warn', text: 'нема лимит на гориво' });
@@ -761,21 +761,21 @@
       <div class="kpis">
         ${kpi('Возила', inst.cars.size, 'единствени ознаки')}
         ${kpi('Записи', inst.records.length, 'записи')}
-        ${kpi('Имиња на возачи', inst.names.size, 'различни вредности во полето „корисник“')}
+        ${kpi('Имиња на корисници', inst.names.size, 'различни вредности во полето „корисник“')}
         ${kpi('Возила 24/7', inst.has247Cars.size, 'користени деноноќно')}
         ${kpi('Без табличка', inst.unassigned.length, plural(inst.unassigned.length, 'не е поврзан со возило', 'не се поврзани со возило', 'не се поврзани со возило'))}
       </div>
 
       <div class="card">
         <div class="card-head">
-          <div><h3>Возила и овластени возачи</h3><p class="muted">Секој ред е возило; колоната за возачи ги прикажува евидентираните лица</p></div>
+          <div><h3>Возила и овластени корисници</h3><p class="muted">Секој ред е возило; колоната за корисници ги прикажува евидентираните лица</p></div>
         </div>
         ${cars.length
           ? `<div class="table-wrap">
               <table class="data-table">
-                <caption class="sr-only">Возила на институцијата и овластени возачи</caption>
+                <caption class="sr-only">Возила на институцијата и овластени корисници</caption>
                 <thead><tr>
-                  <th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Овластени возачи</th><th scope="col">Начин на користење</th><th scope="col">Лимит на гориво</th><th scope="col">Ознаки</th>
+                  <th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Овластени корисници</th><th scope="col">Начин на користење</th><th scope="col">Лимит на гориво</th><th scope="col">Ознаки</th>
                 </tr></thead>
                 <tbody>${carRows}</tbody>
               </table>
@@ -804,8 +804,8 @@
     if (car.institutions.size > 1) flags.push({ tone: 'warn', text: `${car.institutions.size} институции` });
     if (car.has247) flags.push({ tone: 'info', text: 'користење 24/7' });
     if (car.hasCost) flags.push({ tone: 'info', text: 'има трошоци' });
-    if (car.names.size > 1) flags.push({ tone: 'info', text: `${car.names.size} возачи` });
-    if (car.names.size === 0) flags.push({ tone: 'warn', text: 'нема именуван возач' });
+    if (car.names.size > 1) flags.push({ tone: 'info', text: `${car.names.size} корисници` });
+    if (car.names.size === 0) flags.push({ tone: 'warn', text: 'нема именуван корисник' });
     if (!car.records.some((rec) => rec.basis)) flags.push({ tone: 'warn', text: 'нема правен основ' });
     if (!car.records.some(hasLimit)) flags.push({ tone: 'warn', text: 'нема лимит на гориво' });
     if (!car.records.some((rec) => rec.approver)) flags.push({ tone: 'warn', text: 'нема одобрувач' });
@@ -942,7 +942,7 @@
 
       <div class="kpis">
         ${kpi('Записи за овластување', records.length, 'редови за оваа ознака')}
-        ${kpi('Имиња на возачи', car.names.size, 'различни вредности во полето „корисник“')}
+        ${kpi('Имиња на корисници', car.names.size, 'различни вредности во полето „корисник“')}
         ${kpi('Институции', car.institutions.size, institutions.length === 1 ? 'евидентиран сопственик' : 'споделено меѓу институции')}
         ${kpi('Користење 24/7', car.has247 ? 'Да' : 'Не', car.has247 ? 'деноноќно користење' : 'не е означено како 24/7')}
         ${kpi('Без правен основ', car.noBasis, 'записи без правен основ')}
@@ -987,11 +987,11 @@
 
       <div class="card">
         <div class="card-head">
-          <div><h3>Овластени возачи</h3><p class="muted">${countLabel(records.length, 'запис', 'записи', 'записи')} за овластување; корисникот и функцијата се прикажани како во изворот</p></div>
+          <div><h3>Овластени корисници</h3><p class="muted">${countLabel(records.length, 'запис', 'записи', 'записи')} за овластување; корисникот и функцијата се прикажани како во изворот</p></div>
         </div>
         <div class="table-wrap tall">
           <table class="data-table">
-            <caption class="sr-only">Овластени возачи за регистарската ознака</caption>
+            <caption class="sr-only">Овластени корисници за регистарската ознака</caption>
             <thead><tr>
               <th scope="col">Корисник</th><th scope="col">Функција</th>${car.institutions.size > 1 ? '<th scope="col">Институција</th>' : ''}<th scope="col">Начин на користење</th><th scope="col">Правен основ</th><th scope="col">Одобрувач</th>
             </tr></thead>
@@ -1122,7 +1122,7 @@
         <div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Пронајдени возила</caption>
-            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Возачи</th></tr></thead>
+            <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Корисници</th></tr></thead>
             <tbody>${shown.map((car) => `<tr>
               <td>${plateButton(car.plate)}${dkskBadge(car)}</td>
               <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
@@ -1250,8 +1250,8 @@
     document.getElementById('brand-table').innerHTML = brandRows
       ? `<div class="table-wrap tall">
           <table class="data-table">
-            <caption class="sr-only">Марки со модели, број на возила, институции и возачи</caption>
-            <thead><tr><th scope="col">Марка</th><th scope="col">Модели</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th><th scope="col" class="num">Возачи</th></tr></thead>
+            <caption class="sr-only">Марки со модели, број на возила, институции и корисници</caption>
+            <thead><tr><th scope="col">Марка</th><th scope="col">Модели</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th><th scope="col" class="num">Корисници</th></tr></thead>
             <tbody>${brandRows}</tbody>
           </table>
         </div>
@@ -1346,7 +1346,7 @@
       <li>Годината недостасува во ${num(missingYear)} записи (${Math.round((missingYear / total) * 100)}%), а марката во ${num(missingBrand)} (${Math.round((missingBrand / total) * 100)}%). Затоа анализата на возила се заснова на регистарски ознаки.</li>
       <li>Изворната табела има ${num(SOURCE_STATS.rows)} реда; ${num(SOURCE_STATS.duplicates)} точни дупликати се прикажани еднаш, затоа регистарот содржи ${num(total)} записи.</li>
       <li>Листот <em>SUMIRANO</em> на изворот наведува ${num(SOURCE_STATS.summaryVehicles)} службени возила и ${num(SOURCE_STATS.summary247)} возила 24/7, додека деталната табела содржи ${num(state.cars.length)} единствени ознаки и ${num(cars247)} ознаки со 24/7. Бројките во прегледот се пресметани од деталните записи.</li>
-      <li>Бројот на возачи се заснова на различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број на луѓе.</li>
+      <li>Бројот на корисници се заснова на различни вредности во полето <code>корисник</code>. Вредност како <em>сите вработени</em> се брои како еден запис, а не како непознат број на луѓе.</li>
     </ul>`;
   }
 
@@ -1565,8 +1565,8 @@
       showInstitutionRoute(institutionName);
       setTitle(institutionExists ? `Институција: ${institutionName}` : 'Институции');
       setDescription(institutionExists
-        ? `Службени возила и овластени возачи во ${institutionName}.`
-        : 'Список на институции со службени возила и овластени возачи.');
+        ? `Службени возила и овластени корисници во ${institutionName}.`
+        : 'Список на институции со службени возила и овластени корисници.');
     } else if (page === 'institutions') {
       const legacyQuery = params.get('q');
       if (legacyQuery) {
@@ -1576,7 +1576,7 @@
       showInstitutionIndex();
       showView('institutions');
       setTitle('Институции');
-      setDescription('Список на институции со број на службени возила, записи и овластени возачи.');
+      setDescription('Список на институции со број на службени возила, записи и овластени корисници.');
     } else if (page === 'car') {
       if (!segments[1]) {
         navigate('/');
@@ -1597,7 +1597,7 @@
       openCarDialog();
       setTitle(carExists ? `Профил на возило ${currentCarPlate}` : 'Профил на возило');
       setDescription(carExists
-        ? `Профил на службено возило ${currentCarPlate}: институција, марка, користење, лимити и овластени возачи.`
+        ? `Профил на службено возило ${currentCarPlate}: институција, марка, користење, лимити и овластени корисници.`
         : 'Профил на службено возило по регистарска ознака.');
     } else if (page === 'search') {
       searchQuery = params.get('q') || '';
@@ -1620,7 +1620,7 @@
       showView('vehicles');
       renderVehicles();
       setTitle('Возила');
-      setDescription('Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци.');
+      setDescription('Список на сите регистрирани службени возила со институција, година, корисници и податоци за трошоци.');
     } else if (page === 'brands') {
       showView('brands');
       renderBrands();
@@ -1633,7 +1633,7 @@
     } else {
       showView('overview');
       setTitle('Преглед');
-      setDescription('Преглед на службените возила по институција, овластените возачи и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
+      setDescription('Преглед на службените возила по институција, овластените корисници и профилите на возилата. Податоци од ДКСК, објавени на data.gov.mk.');
     }
 
     if (!routeIndexable) {

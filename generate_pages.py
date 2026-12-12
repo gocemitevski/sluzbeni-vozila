@@ -39,11 +39,11 @@ JS_SAFE = "!'()*-._~"
 MAIN_PAGES = {
     "/institutions": (
         "Институции",
-        "Список на институции со број на службени возила, записи и овластени возачи.",
+        "Список на институции со број на службени возила, записи и овластени корисници.",
     ),
     "/vehicles": (
         "Возила",
-        "Список на сите регистрирани службени возила со институција, година, возачи и податоци за трошоци.",
+        "Список на сите регистрирани службени возила со институција, година, корисници и податоци за трошоци.",
     ),
     "/brands": (
         "Марки",
@@ -178,7 +178,7 @@ def main() -> None:
     for name in institutions:
         path = f"/institution/{institution_slug(name)}"
         full_title = f"Институција: {name} - Регистар на службени возила на РС Македонија"
-        description = f"Службени возила и овластени возачи во {name}."
+        description = f"Службени возила и овластени корисници во {name}."
         write_page(path, rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.6"))
 
@@ -193,7 +193,7 @@ def main() -> None:
         full_title = f"Профил на возило {plate} - Регистар на службени возила на РС Македонија"
         description = (
             f"Профил на службено возило {plate}: институција, марка, "
-            "користење, лимити и овластени возачи."
+            "користење, лимити и овластени корисници."
         )
         write_page(f"/car/{plate}", rewrite(template, title=full_title, description=description, path=path))
         routes.append((path, "0.5"))
