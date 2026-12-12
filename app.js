@@ -313,6 +313,11 @@
     return u.replace(/^за\s+/, '') === c;
   }
 
+  function usageLabel(value) {
+    const text = String(value ?? '');
+    return /^\p{L}/u.test(text) ? capitalizeFirstLetter(text) : text;
+  }
+
   function vehicleText(car) {
     const brands = uniq([...car.brands]);
     const models = uniq([...car.models]);
@@ -819,9 +824,10 @@
     const carRows = cars.map((car) => {
       const records = byPlate.get(car.plate) || [];
       const names = uniq(records.flatMap((rec) => rec.names));
-      const usages = uniq(records.map((rec) => rec.usageCategory || rec.usage));
+      const usages = uniq(records.map((rec) => rec.usageCategory || rec.usage)).map(usageLabel);
       const usageDetails = uniq(records.map((rec) => rec.usage))
-        .filter((value) => !usages.some((category) => isRedundantUsage(category, value)));
+        .filter((value) => !usages.some((category) => isRedundantUsage(category, value)))
+        .map(usageLabel);
       const limits = uniq(records.map(limitText));
       const flags = institutionCarFlags(car, records);
       const conflicting = car.brands.size > 1 || car.models.size > 1 || car.years.size > 1;
@@ -846,7 +852,7 @@
     const unassignedRows = inst.unassigned.map((rec) => `<tr>
       <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
       <td>${valueOr(rec.func)}</td>
-      <td>${valueOr(rec.usageCategory || rec.usage)}${rec.usageCategory && rec.usage && !isRedundantUsage(rec.usageCategory, rec.usage) ? `<span class="muted"> · ${esc(rec.usage)}</span>` : ''} ${rec.isAllVehicles ? badge('сите возила', 'info') : ''}</td>
+      <td>${valueOr(usageLabel(rec.usageCategory || rec.usage))}${rec.usageCategory && rec.usage && !isRedundantUsage(rec.usageCategory, rec.usage) ? `<span class="muted"> · ${esc(usageLabel(rec.usage))}</span>` : ''} ${rec.isAllVehicles ? badge('сите возила', 'info') : ''}</td>
       <td>${valueOr(rec.basis)}</td>
     </tr>`).join('');
 
@@ -937,7 +943,7 @@
     const brands = uniq([...car.brands]);
     const models = uniq([...car.models]);
     const years = uniq([...car.years]);
-    const usages = uniq([...car.usages]);
+    const usages = uniq([...car.usages]).map(usageLabel);
     const limits = uniq(records.map(limitText));
     const approvers = uniq(records.map((rec) => rec.approver));
     const mileage = uniq(records.map((rec) => rec.mileageLog));
@@ -946,7 +952,8 @@
     const privateMonthly = uniq(records.map((rec) => rec.privateMonthly));
     const restrictions = uniq(records.map((rec) => rec.restrictions));
     const extraUsages = uniq(records.map((rec) => rec.usage))
-      .filter((value) => !usages.some((category) => isRedundantUsage(category, value)));
+      .filter((value) => !usages.some((category) => isRedundantUsage(category, value)))
+      .map(usageLabel);
     const flags = carFlags(car);
 
     const combos = new Map();
@@ -1037,7 +1044,7 @@
       <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
       <td>${valueOr(rec.func)}</td>
       ${car.institutions.size > 1 ? `<td>${instButton(rec.subject)}</td>` : ''}
-      <td>${valueOr(rec.usageCategory || rec.usage)}${rec.usageCategory && rec.usage && !isRedundantUsage(rec.usageCategory, rec.usage) ? `<span class="muted"> · ${esc(rec.usage)}</span>` : ''}</td>
+      <td>${valueOr(usageLabel(rec.usageCategory || rec.usage))}${rec.usageCategory && rec.usage && !isRedundantUsage(rec.usageCategory, rec.usage) ? `<span class="muted"> · ${esc(usageLabel(rec.usage))}</span>` : ''}</td>
       <td>${valueOr(rec.basis)}</td>
       <td>${valueOr(rec.approver)}</td>
     </tr>`).join('');
