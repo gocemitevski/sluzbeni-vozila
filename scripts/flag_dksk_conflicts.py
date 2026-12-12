@@ -5,7 +5,7 @@ The merge itself is produced by ``merge_dksk_vehicles.py`` from the normalized
 tidy CSV.  This step maps the merge report to the ``dksk_*`` fields used by the
 app and generates the focused review files.  It accepts an explicit input and
 output, so it can run safely on a temporary merge before replacing
-``app/data.csv``.
+``data.csv``.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from merge_dksk_vehicles import lookup_make
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
-WORKSPACE = APP_DIR.parent
+WORKSPACE = APP_DIR
 APP_CSV = APP_DIR / "data.csv"
 REPORT_CSV = WORKSPACE / "dksk-merge-report.csv"
 REVIEW_CSV = WORKSPACE / "dksk-conflict-review.csv"
@@ -94,7 +94,7 @@ def main() -> int:
         "--input",
         type=Path,
         default=APP_CSV,
-        help="Merged CSV to add DKSK metadata to (default: app/data.csv)",
+        help="Merged CSV to add DKSK metadata to (default: data.csv)",
     )
     parser.add_argument(
         "--report",

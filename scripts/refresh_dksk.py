@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Refresh app/data.csv from the normalized workbook and the DKSK registry.
+"""Refresh data.csv from the normalized workbook and the DKSK registry.
 
 This is the safe, repeatable wrapper around the data pipeline:
 
 1. optionally refresh the DKSK scrape and/or rerun workbook normalization,
 2. rebuild the merge from the normalized tidy CSV (never from the old merged
-   app/data.csv),
+   data.csv),
 3. add the DKSK metadata and conflict review,
 4. validate the generated rows, compare them with the current app data, and
-   only then replace app/data.csv.
+   only then replace data.csv.
 
 Typical use after DKSK publishes new data:
 
@@ -19,7 +19,7 @@ If the source workbook also changed:
     python3 refresh_dksk.py --normalize --scrape --apply
 
 Run without --apply for a dry run; reports are still regenerated, but
-app/data.csv is left untouched.
+data.csv is left untouched.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
-WORKSPACE = APP_DIR.parent
+WORKSPACE = APP_DIR
 SOURCE_DIR = APP_DIR / "source-data"
 BASE_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
 DKSK_CSV = SOURCE_DIR / "dksk-vehicles.csv"
@@ -131,7 +131,7 @@ def main() -> int:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Replace app/data.csv after validation; otherwise dry run",
+        help="Replace data.csv after validation; otherwise dry run",
     )
     parser.add_argument(
         "--base",
@@ -149,7 +149,7 @@ def main() -> int:
         "--target",
         type=Path,
         default=APP_CSV,
-        help="Final app data CSV (default: app/data.csv)",
+        help="Final app data CSV (default: data.csv)",
     )
     parser.add_argument(
         "--delay",
@@ -173,7 +173,7 @@ def main() -> int:
             "use the default --base or run normalize_data.py separately."
         )
     if args.generate_pages and args.target.resolve() != APP_CSV.resolve():
-        raise SystemExit("--generate-pages only works with the default app/data.csv target.")
+        raise SystemExit("--generate-pages only works with the default data.csv target.")
 
     if args.scrape:
         run([
@@ -204,6 +204,7 @@ def main() -> int:
             sys.executable,
             str(SCRIPT_DIR / "merge_dksk_vehicles.py"),
             "--base", str(args.base),
+            "--dksk", str(args.dksk),
             "--output", str(merged),
             "--apply",
             "--report-target", display_path(args.target),
@@ -265,7 +266,7 @@ def main() -> int:
             os.replace(merged, args.target)
             print(f"Updated: {display_path(args.target)}")
         else:
-            print("Dry run: app/data.csv was not replaced. Re-run with --apply.")
+            print(f"Dry run: {display_path(args.target)} was not replaced. Re-run with --apply.")
 
     if args.apply and args.generate_pages:
         run([sys.executable, str(APP_DIR / "generate_pages.py")])

@@ -217,9 +217,11 @@ python3 scripts/refresh_dksk.py --normalize --scrape --apply
 успешното ажурирање додајте `--generate-pages` за да се обноват статичните
 патеки и `sitemap.xml`.
 
-Извештаите се зачувуваат во `../dksk-merge-report.md`,
-`../dksk-merge-report.csv`, `../dksk-conflict-review.md` и
-`../dksk-conflict-review.csv`. Ако во извештајот се појави дел
+Извештаите се зачувуваат во `dksk-merge-report.md`,
+`dksk-merge-report.csv`, `dksk-conflict-review.md` и
+`dksk-conflict-review.csv` во коренот на проектот. Нормализацијата го
+обновува и `source-stats.json`, што ги напојува изворните бројки на
+страницата „За податоците“. Ако во извештајот се појави дел
 „Unmapped DKSK makes“, додајте ја новата марка во `MAKE_MAP` во
 `scripts/merge_dksk_vehicles.py` и повторете го освежувањето.
 

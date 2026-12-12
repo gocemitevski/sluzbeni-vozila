@@ -5,3 +5,9 @@ __pycache__/
 ~$*
 .~lock.*
 source-data/analiza-za-sluzbeni-vozila-normalized.xlsx
+
+# Generated DKSK audit reports
+dksk-merge-report.csv
+dksk-merge-report.md
+dksk-conflict-review.csv
+dksk-conflict-review.md

@@ -6,6 +6,7 @@ The script keeps the original file untouched and writes:
 
   * analiza-za-sluzbeni-vozila-normalized.xlsx
   * analiza-za-sluzbeni-vozila-tidy.csv
+  * source-stats.json (row, duplicate and summary totals used by the UI)
 
 Normalization rules
 -------------------
@@ -28,6 +29,7 @@ Normalization rules
 from __future__ import annotations
 
 import csv
+import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
@@ -45,6 +47,7 @@ SOURCE_DIR = APP_DIR / "source-data"
 SRC = SOURCE_DIR / "analiza-za-sluzbeni-vozila.xlsx"
 OUT_XLSX = SOURCE_DIR / "analiza-za-sluzbeni-vozila-normalized.xlsx"
 OUT_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
+STATS_JSON = APP_DIR / "source-stats.json"
 
 MAX_YEAR = date.today().year
 
@@ -946,6 +949,22 @@ def write_csv(records):
             )
 
 
+def summary_total(ws, column: int) -> int:
+    """Sum numeric summary values, ignoring the final source total row."""
+    total = 0
+    for row in range(2, ws.max_row + 1):
+        if not ws.cell(row, 1).value:
+            continue
+        value = ws.cell(row, column).value
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            total += int(value)
+        elif isinstance(value, str):
+            match = re.fullmatch(r"\s*(\d+)\s*", value)
+            if match:
+                total += int(match.group(1))
+    return total
+
+
 def main():
     wb = openpyxl.load_workbook(SRC, data_only=True)
 
@@ -1089,8 +1108,20 @@ def main():
     # Keep the original order, put the summary/report sheets at the end.
     wb.save(OUT_XLSX)
 
+    source_stats = {
+        "rows": main_ws.max_row - 1,
+        "duplicates": duplicates,
+        "summaryVehicles": summary_total(summary_ws, 3),
+        "summary247": summary_total(summary_ws, 8),
+    }
+    STATS_JSON.write_text(
+        json.dumps(source_stats, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     print(f"Wrote {OUT_XLSX}")
     print(f"Wrote {OUT_CSV}")
+    print(f"Wrote {STATS_JSON}")
     print(f"Rows: {main_ws.max_row - 1} → {len(unique_records)} (duplicates removed: {duplicates})")
     print(f"Subjects: {subject_counts}")
     print("Changes:", dict(CHANGES))

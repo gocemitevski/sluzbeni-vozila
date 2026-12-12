@@ -2,8 +2,8 @@
 
 ## Repository shape
 
-- This directory (`app/`) is the Git repository; run `git` commands here.
-- Pipeline scripts and their `requirements.txt` live in `scripts/`. Source data lives in `source-data/` (original workbook, tidy CSV and DKSK snapshot); normalization also writes an ignored audit workbook there. Generated merge/conflict reports remain one level up (`../`) and are **not tracked**.
+- This repository root is the Git repository; run `git` commands here.
+- Pipeline scripts and their `requirements.txt` live in `scripts/`. Source data lives in `source-data/` (original workbook, tidy CSV and DKSK snapshot); normalization also writes an ignored audit workbook there and `source-stats.json` in the repository root. Generated merge/conflict reports stay in the repository root and are **not tracked**.
 - The app is a build-free static site: `index.html`, `styles.css`, `app.js`, `data.csv`, local fonts/images. No package manager, bundler, tests, lint or CI.
 
 ## Run and verify
@@ -21,7 +21,7 @@
   - `python3 scripts/refresh_dksk.py --scrape --apply` after DKSK publishes new data,
   - add `--normalize` when the source workbook also changed,
   - omit `--apply` for a dry run; add `--generate-pages` to run `generate_pages.py` after applying.
-- Underlying flow: `scripts/scrape_dksk_vehicles.py` → `scripts/merge_dksk_vehicles.py` (rebuilds from the tidy CSV, never from the old merged `data.csv`) → `scripts/flag_dksk_conflicts.py` (adds `dksk_*`). The DKSK snapshot is `source-data/dksk-vehicles.csv`; merge/flag reports are `../dksk-merge-report.*` and `../dksk-conflict-review.*`.
+- Underlying flow: `scripts/scrape_dksk_vehicles.py` → `scripts/merge_dksk_vehicles.py` (rebuilds from the tidy CSV, never from the old merged `data.csv`) → `scripts/flag_dksk_conflicts.py` (adds `dksk_*`). The DKSK snapshot is `source-data/dksk-vehicles.csv`; merge/flag reports are in the repository root as `dksk-merge-report.*` and `dksk-conflict-review.*`.
 - Do not run the old “patch the current `data.csv`” sequence. `scripts/merge_dksk_vehicles.py` now rejects a base that already contains `dksk_*` columns, and starting from the merged file would mislabel previous DKSK fills as source values.
 - Known source inconsistencies are intentional and documented in `README.md` under „Квалитет на податоците“: 910 source rows → 887 records (23 exact duplicates), summary 464/209 vs detail 406/167, and 9 multi-identity plates. Do not “fix” counts, duplicates or conflicts without being asked.
 

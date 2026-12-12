@@ -62,7 +62,7 @@ LEGACY_DIRS = ("institutions", "vehicles", "brands", "quality")
 # Retired main-route names. Add a name here when removing it from MAIN_PAGES so
 # its old .html file is deleted on the next run.
 RETIRED_ROOT_PAGES = ()
-LAST_MOD_SOURCES = (INDEX, ROOT / "app.js", ROOT / "styles.css", DATA, ROOT / "generate_pages.py")
+LAST_MOD_SOURCES = (INDEX, ROOT / "app.js", ROOT / "styles.css", DATA, ROOT / "source-stats.json", ROOT / "generate_pages.py")
 
 
 def route_url(path: str) -> str:

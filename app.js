@@ -9,6 +9,14 @@
   // Totals from the published workbook (CELOSNA TABELA / SUMIRANO), used only
   // to explain why the detailed register differs from the summary sheet.
   const SOURCE_STATS = { rows: 910, duplicates: 23, summaryVehicles: 464, summary247: 209 };
+
+  function applySourceStats(stats) {
+    if (!stats || typeof stats !== 'object') return;
+    for (const key of Object.keys(SOURCE_STATS)) {
+      const value = Number(stats[key]);
+      if (Number.isFinite(value)) SOURCE_STATS[key] = value;
+    }
+  }
   const DKSK_STATUS_LABELS = {
     matched: 'Се совпаѓа со ДКСК',
     filled: 'Дополнето од ДКСК',
@@ -673,8 +681,8 @@
       }).join('');
     }
 
-    const totalCars = state.institutions.reduce((sum, inst) => sum + inst.cars.size, 0);
-    const total247 = state.institutions.reduce((sum, inst) => sum + inst.has247Cars.size, 0);
+    const totalCars = state.cars.length;
+    const total247 = state.cars.filter((car) => car.has247).length;
     const totalUnregistered = state.institutions.reduce((sum, inst) => sum + inst.unassigned.length, 0);
     const institutionVerb = plural(state.institutions.length, 'поседува', 'поседуваат', 'поседуваат');
     const usage247Verb = plural(total247, 'се користи', 'се користат', 'се користат');
@@ -750,7 +758,7 @@
         .filter((value) => !usages.some((category) => isRedundantUsage(category, value)));
       const limits = uniq(records.map(limitText));
       const flags = institutionCarFlags(car, records);
-      const conflicting = car.brands.size > 1 || car.years.size > 1;
+      const conflicting = car.brands.size > 1 || car.models.size > 1 || car.years.size > 1;
       const vehicle = vehicleNameHtml(car);
       const fullVehicle = vehicleText(car);
       const vehicleYears = uniq([...car.years]);
@@ -861,6 +869,7 @@
     );
     const institutions = [...car.institutions];
     const brands = uniq([...car.brands]);
+    const models = uniq([...car.models]);
     const years = uniq([...car.years]);
     const usages = uniq([...car.usages]);
     const limits = uniq(records.map(limitText));
@@ -928,7 +937,11 @@
 
     const notes = [];
     if (car.brands.size > 1 || car.models.size > 1 || car.years.size > 1) {
-      notes.push(`Оваа ознака е поврзана со ${countLabel(brands.length, 'марка', 'марки', 'марки')} и ${countLabel(years.length, 'година', 'години', 'години')}. Комбинациите се прикажани во табелата „Марка, модел и година“. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
+      const conflictParts = [];
+      if (brands.length > 1) conflictParts.push(countLabel(brands.length, 'марка', 'марки', 'марки'));
+      if (models.length > 1) conflictParts.push(countLabel(models.length, 'модел', 'модели', 'модели'));
+      if (years.length > 1) conflictParts.push(countLabel(years.length, 'година', 'години', 'години'));
+      notes.push(`Оваа ознака е поврзана со ${conflictParts.join(', ')}. Комбинациите се прикажани во табелата „Марка, модел и година“. Ова често значи дека изворот споил една ознака со различни возила; проверете пред да ја третирате како едно возило.`);
     }
     if (car.institutions.size > 1) {
       notes.push(`Ознаката се појавува под ${countLabel(car.institutions.size, 'институција', 'институции', 'институции')}. Проверете дали е споделено возило или грешка при внес.`);
@@ -1134,10 +1147,11 @@
 
     const ql = fold(q);
     const plateQ = normalizePlateInput(q);
+    const plateLike = plateQ.length >= 4 && /[A-Z]/.test(plateQ) && /\d/.test(plateQ);
 
     const institutions = state.institutions.filter((inst) => fold(inst.name).includes(ql));
     const cars = state.cars.filter((car) => (
-      car.plate.includes(plateQ)
+      (plateLike && car.plate.includes(plateQ))
       || [...car.brands].some((brand) => fold(brand).includes(ql))
       || [...car.institutions].some((name) => fold(name).includes(ql))
       || [...car.names].some((name) => fold(name).includes(ql))
@@ -1922,12 +1936,16 @@
     previousPath = lastPath = currentRoute();
     setCanonicalUrl(location.pathname);
     updateShareLinks();
+    const statsPromise = fetch('/source-stats.json', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
     try {
       const response = await fetch('/data.csv', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const rows = parseCSV(await response.text());
       if (!rows.length) throw new Error('data.csv не содржи записи');
 
+      applySourceStats(await statsPromise);
       buildData(rows);
       fillDatalist();
       renderOverview();

@@ -17,5 +17,6 @@ cd ..
 python3 scripts/refresh_dksk.py --scrape --apply
 ```
 
-Add `--normalize` when the workbook changed. The generated `data.csv` stays in
-the app root; merge and conflict reports are written one level above the app.
+Add `--normalize` when the workbook changed. The generated `data.csv` and
+`source-stats.json` stay in the app root; merge and conflict reports are written
+there as well.

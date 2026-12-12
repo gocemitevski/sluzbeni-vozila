@@ -3,7 +3,7 @@
 
 The script always starts from the normalized source export
 (``analiza-za-sluzbeni-vozila-tidy.csv``), not from the previously merged
-``app/data.csv``.  That makes it safe to re-run whenever the DKSK registry
+``data.csv``.  That makes it safe to re-run whenever the DKSK registry
 changes: old DKSK fills are not mistaken for original source values.
 
 Rows are matched by normalized registration plate. Brand, model, and year are
@@ -15,7 +15,7 @@ filled only when:
 
 Conflicts and unmatched rows are written to dksk-merge-report.csv and
 dksk-merge-report.md. Use --apply to write the merge output (default:
-app/data.csv). Run flag_dksk_conflicts.py afterwards to add the ``dksk_*``
+data.csv). Run flag_dksk_conflicts.py afterwards to add the ``dksk_*``
 columns used by the app, or use refresh_dksk.py to run the full refresh.
 """
 
@@ -31,7 +31,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 APP_DIR = SCRIPT_DIR.parent
-WORKSPACE = APP_DIR.parent
+WORKSPACE = APP_DIR
 SOURCE_DIR = APP_DIR / "source-data"
 BASE_CSV = SOURCE_DIR / "analiza-za-sluzbeni-vozila-tidy.csv"
 APP_CSV = APP_DIR / "data.csv"
@@ -279,6 +279,19 @@ def dksk_values(candidates: list[dict[str, str]]) -> set[tuple[str, str, str]]:
     return values
 
 
+def best_candidate(subject: str, candidates: list[dict[str, str]]) -> dict[str, str]:
+    """Choose the candidate whose institution best matches the app subject."""
+    return max(
+        candidates,
+        key=lambda candidate: (
+            institution_similarity(subject, clean(candidate["institution"])),
+            clean(candidate["institution"]),
+            clean(candidate["make"]),
+            clean(candidate["year"]),
+        ),
+    )
+
+
 def merge(app_rows: list[dict[str, str]], dksk_by_plate: dict[str, list[dict[str, str]]]):
     report = []
     stats = Counter()
@@ -308,9 +321,11 @@ def merge(app_rows: list[dict[str, str]], dksk_by_plate: dict[str, list[dict[str
                 status = "plate_not_found"
                 reason = "Plate not found in DKSK registry"
             else:
-                dksk_make = clean(candidates[0]["make"])
-                dksk_year = clean(candidates[0]["year"])
-                dksk_institution = clean(candidates[0]["institution"])
+                best = best_candidate(row["subject"], candidates)
+                ranked_candidates = [best] + [candidate for candidate in candidates if candidate is not best]
+                dksk_make = clean(best["make"])
+                dksk_year = clean(best["year"])
+                dksk_institution = clean(best["institution"])
                 similarity = f"{institution_similarity(row['subject'], dksk_institution):.2f}"
 
                 try:
@@ -324,7 +339,7 @@ def merge(app_rows: list[dict[str, str]], dksk_by_plate: dict[str, list[dict[str
                         if lookup_make(candidate["make"]) is None
                     })
                     reason = f"Unmapped DKSK make: {', '.join(missing)}" if missing else str(error)
-                    unmapped.append((row, candidates, missing))
+                    unmapped.append((row, ranked_candidates, missing))
                     values = set()
 
                 if values:
@@ -346,12 +361,12 @@ def merge(app_rows: list[dict[str, str]], dksk_by_plate: dict[str, list[dict[str
                             stats["institution_mismatch"] += 1
                             status = "institution_mismatch"
                             reason = "DKSK institution is clearly unrelated"
-                            institution_mismatches.append((row, candidates, similarity))
+                            institution_mismatches.append((row, ranked_candidates, similarity))
                         elif reasons:
                             stats["conflict"] += 1
                             status = "conflict"
                             reason = "; ".join(reasons)
-                            conflicts.append((row, candidates, reason, similarity))
+                            conflicts.append((row, ranked_candidates, reason, similarity))
                         else:
                             changed = []
                             if not row["brand"] and brand:
@@ -432,6 +447,7 @@ def write_report_md(
     unmapped: list,
     *,
     base_target: str,
+    dksk_target: str,
     output_target: str,
     written: bool,
 ) -> None:
@@ -439,6 +455,7 @@ def write_report_md(
         "# DKSK merge report",
         "",
         f"Base: `{base_target}`",
+        f"DKSK: `{dksk_target}`",
         f"Target: `{output_target}`{' (not written)' if not written else ''}",
         "",
         "## Summary",
@@ -555,10 +572,16 @@ def main() -> int:
         help="Normalized tidy CSV to start from (default: source-data/analiza-za-sluzbeni-vozila-tidy.csv)",
     )
     parser.add_argument(
+        "--dksk",
+        type=Path,
+        default=DKSK_CSV,
+        help="DKSK scrape CSV (default: source-data/dksk-vehicles.csv)",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=APP_CSV,
-        help="Merge output path (default: app/data.csv)",
+        help="Merge output path (default: data.csv)",
     )
     parser.add_argument(
         "--apply",
@@ -574,8 +597,8 @@ def main() -> int:
 
     if not args.base.exists():
         raise SystemExit(f"Missing base CSV: {args.base}")
-    if not DKSK_CSV.exists():
-        raise SystemExit(f"Missing {DKSK_CSV}")
+    if not args.dksk.exists():
+        raise SystemExit(f"Missing DKSK CSV: {args.dksk}")
 
     with args.base.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -596,7 +619,7 @@ def main() -> int:
         row["_model_before"] = row.get("model", "")
         row["_year_before"] = row.get("year", "")
 
-    dksk_by_plate = load_dksk(DKSK_CSV)
+    dksk_by_plate = load_dksk(args.dksk)
     report, stats, filled, conflicts, institution_mismatches, unmapped = merge(app_rows, dksk_by_plate)
 
     write_report_csv(REPORT_CSV, report)
@@ -609,6 +632,7 @@ def main() -> int:
         institution_mismatches,
         unmapped,
         base_target=display_path(args.base),
+        dksk_target=display_path(args.dksk),
         output_target=output_label,
         written=args.apply,
     )
@@ -624,6 +648,7 @@ def main() -> int:
         os.replace(temp, args.output)
 
     print(f"Base: {display_path(args.base)}")
+    print(f"DKSK: {display_path(args.dksk)}")
     print(f"Output: {output_label}")
     print(f"Rows filled: {stats['filled']}")
     print(f"Conflicts skipped: {stats['conflict']}")
