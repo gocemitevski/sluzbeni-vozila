@@ -987,19 +987,6 @@
 
       <div class="card">
         <div class="card-head">
-          <div><h3>Правен основ и овластувања</h3><p class="muted">Групирано по правен основ</p></div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <caption class="sr-only">Правен основ и овластувања за регистарската ознака</caption>
-            <thead><tr><th scope="col">Правен основ</th><th scope="col">Одобрувач</th><th scope="col" class="num">Корисници</th><th scope="col" class="num">Записи во изворот</th></tr></thead>
-            <tbody>${basisRows}</tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
           <div><h3>Овластени возачи</h3><p class="muted">${countLabel(records.length, 'запис', 'записи', 'записи')} за овластување; корисникот и функцијата се прикажани како во изворот</p></div>
         </div>
         <div class="table-wrap tall">
@@ -1009,6 +996,19 @@
               <th scope="col">Корисник</th><th scope="col">Функција</th>${car.institutions.size > 1 ? '<th scope="col">Институција</th>' : ''}<th scope="col">Начин на користење</th><th scope="col">Правен основ</th><th scope="col">Одобрувач</th>
             </tr></thead>
             <tbody>${driverRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Правен основ и овластувања</h3><p class="muted">Групирано по правен основ</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">Правен основ и овластувања за регистарската ознака</caption>
+            <thead><tr><th scope="col">Правен основ</th><th scope="col">Одобрувач</th><th scope="col" class="num">Корисници</th><th scope="col" class="num">Записи во изворот</th></tr></thead>
+            <tbody>${basisRows}</tbody>
           </table>
         </div>
       </div>`;
