@@ -1330,10 +1330,13 @@
     const missingLimit = state.records.filter((rec) => !hasLimit(rec)).length;
     const missingApprover = state.records.filter((rec) => !rec.approver).length;
     const cars247 = state.cars.filter((car) => car.has247).length;
+    const recordPct = (count) => `${Math.round((count / total) * 100)}% од записите`;
 
     document.getElementById('quality-kpis').innerHTML = [
       kpi('Записи', total, 'во нормализираните податоци'),
-      kpi('Без табличка', noPlate, `${Math.round((noPlate / total) * 100)}% од записите`),
+      kpi('Без табличка', noPlate, recordPct(noPlate)),
+      kpi('Без марка', missingBrand, recordPct(missingBrand)),
+      kpi('Без година', missingYear, recordPct(missingYear)),
       kpi('Конфликтни ознаки', conflicts.length, 'повеќе марки, модели или години'),
     ].join('');
 
