@@ -349,9 +349,9 @@ html[data-theme="light"] .icon-button .theme-moon { display: block; }
 .nav-search .btn.search-submit { width: 47px; }
 
 /* Layout */
-main { padding: 28px 0 32px; flex: 1 0 auto; }
+main { padding: 28px 0 32px; flex: 1 0 auto; display: flex; flex-direction: column; }
 
-.view { display: block; }
+.view { display: block; flex: 1 0 auto; }
 .hidden { display: none !important; }
 
 .view-head {
