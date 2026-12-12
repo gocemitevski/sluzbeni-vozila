@@ -23,19 +23,26 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    @staticmethod
+    def safe_is_file(path: Path) -> bool:
+        try:
+            return path.is_file()
+        except OSError:
+            return False
+
     def translate(self) -> None:
         """Map GitHub Pages-style request paths onto files on disk."""
         path = urlsplit(self.path).path
         candidate = ROOT / path.lstrip("/")
 
-        if path == "/" or candidate.is_file():
+        if path == "/" or self.safe_is_file(candidate):
             return
 
         # Directories such as ``institution/`` hold generated pages but have no
         # index.html; never expose a directory listing. Treat extensionless
         # paths as client routes and let index.html handle them.
         html_file = ROOT / (path.lstrip("/") + ".html")
-        if html_file.is_file():
+        if self.safe_is_file(html_file):
             self.path = "/" + html_file.relative_to(ROOT).as_posix()
         elif not os.path.splitext(path)[1]:
             self.path = "/index.html"
