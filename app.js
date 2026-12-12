@@ -1337,7 +1337,6 @@
       kpi('Без табличка', noPlate, recordPct(noPlate)),
       kpi('Без марка', missingBrand, recordPct(missingBrand)),
       kpi('Без година', missingYear, recordPct(missingYear)),
-      kpi('Конфликтни ознаки', conflicts.length, 'секоја со повеќе од една марка, модел или година'),
     ].join('');
 
     const conflictsSubtitle = document
