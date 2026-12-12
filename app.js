@@ -313,7 +313,7 @@
         func: clean(row.function),
         usage: clean(row.usage),
         usageCategory: clean(row.usage_category),
-        basis: clean(row.basis),
+        basis: capitalizeFirstLetter(clean(row.basis)),
         restrictions: clean(row.restrictions),
         limitRaw: clean(row.fuel_limit_raw),
         limitValue: clean(row.fuel_limit_value),
