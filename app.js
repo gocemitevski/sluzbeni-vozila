@@ -783,16 +783,13 @@
         <div>
           <a class="btn ghost back-link" href="/institutions">← Сите институции</a>
           <h2>${esc(inst.name)}</h2>
-          <p class="detail-sub">${countLabel(inst.cars.size, 'возило', 'возила', 'возила')} · ${countLabel(inst.records.length, 'запис', 'записи', 'записи')} · ${countLabel(inst.unassigned.length, 'без табличка', 'без табличка', 'без табличка')}</p>
         </div>
       </div>
 
       <div class="kpis">
-        ${kpi('Возила', inst.cars.size, 'единствени ознаки')}
-        ${kpi('Записи', inst.records.length, 'записи')}
-        ${kpi('Имиња на корисници', inst.names.size, 'различни вредности во полето „корисник“')}
-        ${kpi('Возила 24/7', inst.has247Cars.size, 'користени деноноќно')}
-        ${kpi('Без табличка', inst.unassigned.length, plural(inst.unassigned.length, 'не е поврзан со возило', 'не се поврзани со возило', 'не се поврзани со возило'))}
+        ${kpi('Возила', inst.cars.size, 'единствени регистрации')}
+        ${kpi('Записи', inst.records.length, 'редови во изворот')}
+        ${kpi('Возила 24/7', inst.has247Cars.size, 'деноноќно користење')}
       </div>
 
       <div class="card">
