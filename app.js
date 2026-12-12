@@ -758,10 +758,11 @@
     const totalCars = state.cars.length;
     const total247 = state.cars.filter((car) => car.has247).length;
     const totalUnregistered = state.institutions.reduce((sum, inst) => sum + inst.unassigned.length, 0);
-    const institutionVerb = plural(state.institutions.length, 'поседува', 'поседуваат', 'поседуваат');
+    const withCars = state.institutions.filter((inst) => inst.cars.size > 0).length;
+    const withCarsVerb = plural(withCars, 'поседува', 'поседуваат', 'поседуваат');
     const usage247Verb = plural(total247, 'се користи', 'се користат', 'се користат');
     const unregisteredVerb = plural(totalUnregistered, 'е без', 'се без', 'се без');
-    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')} ${institutionVerb} ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, од кои ${countLabel(total247, 'возило', 'возила', 'возила')} ${usage247Verb} 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} ${unregisteredVerb} регистрација.`;
+    const summary = `Вкупно ${countLabel(state.institutions.length, 'институција', 'институции', 'институции')}, од кои ${num(withCars)} ${withCarsVerb} ${countLabel(totalCars, 'регистрирано возило', 'регистрирани возила', 'регистрирани возила')}, а ${countLabel(total247, 'возило', 'возила', 'возила')} ${usage247Verb} 24/7. Дополнително, ${countLabel(totalUnregistered, 'запис', 'записи', 'записи')} ${unregisteredVerb} регистрација.`;
     document.getElementById('institutions-summary').textContent = summary;
   }
 
