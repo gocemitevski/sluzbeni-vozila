@@ -347,7 +347,7 @@ html[data-theme="light"] .icon-button .theme-moon { display: block; }
 .nav-search .btn.search-submit { width: 47px; }
 
 /* Layout */
-main { padding: 28px 0 32px; min-height: 60vh; }
+main { padding: 28px 0 32px; }
 
 .view { display: block; }
 .hidden { display: none !important; }
