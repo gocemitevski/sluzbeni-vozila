@@ -1501,6 +1501,14 @@
     if (meta) meta.setAttribute('content', indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow');
   }
 
+  function clearSearchInput() {
+    const input = document.getElementById('global-search');
+    if (!input) return;
+    input.value = '';
+    input.setCustomValidity('');
+    searchQuery = '';
+  }
+
   function updateShareLinks(url = location.href) {
     const title = document.title;
     const targets = {
@@ -1591,6 +1599,8 @@
     let canonicalPath = '/';
     const searchPanel = document.getElementById('search-panel');
     const dialog = document.getElementById('car-dialog');
+
+    if (page !== 'search') clearSearchInput();
 
     // Normalize unsupported path shapes so canonical/robots only ever point at
     // routes that GitHub Pages actually serves.
