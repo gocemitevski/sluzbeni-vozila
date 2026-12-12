@@ -733,7 +733,10 @@
       tbody.innerHTML = '<tr><td colspan="7"><div class="empty">Нема институции во податоците.</div></td></tr>';
     } else {
       tbody.innerHTML = list.map((inst) => {
-        const brands = uniq(inst.records.map((rec) => rec.brand)).slice(0, 2);
+        const brands = [...inst.brandCounts.entries()]
+          .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0], 'mk'))
+          .slice(0, 2)
+          .map(([brand]) => brand);
         const brandsHtml = brands.length
           ? brands.map((brand) => `<span>${esc(brand)}</span>`).join('')
           : 'Марката не е евидентирана';
