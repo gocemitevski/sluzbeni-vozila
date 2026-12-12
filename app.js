@@ -10,7 +10,7 @@
   // to explain why the detailed register differs from the summary sheet.
   const SOURCE_STATS = { rows: 910, duplicates: 23, summaryVehicles: 464, summary247: 209 };
   const DKSK_STATUS_LABELS = {
-    matched: 'Совпаѓа со ДКСК',
+    matched: 'Се совпаѓа со ДКСК',
     filled: 'Дополнето од ДКСК',
     plate_not_found: 'Не е пронајдено во ДКСК',
     no_plate: 'Без употреблива табличка',
