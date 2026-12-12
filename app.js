@@ -224,7 +224,7 @@
     if (name && year) return `${name} од ${year} година`;
     if (name) return `${name} · годината не е евидентирана`;
     if (year) return `Непознато возило од ${year} година`;
-    return 'Марката не е евидентирана · годината не е евидентирана';
+    return 'Марката не е евидентирана и годината не е евидентирана';
   }
 
   function vehicleNameHtml(car) {
