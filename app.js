@@ -9,6 +9,20 @@
   // Totals from the published workbook (CELOSNA TABELA / SUMIRANO), used only
   // to explain why the detailed register differs from the summary sheet.
   const SOURCE_STATS = { rows: 910, duplicates: 23, summaryVehicles: 464, summary247: 209 };
+  const DKSK_STATUS_LABELS = {
+    matched: 'Совпаѓа со ДКСК',
+    filled: 'Дополнето од ДКСК',
+    plate_not_found: 'Не е пронајдено во ДКСК',
+    no_plate: 'Без употреблива табличка',
+    conflict: 'Различно од ДКСК',
+    institution_mismatch: 'Несовпаѓање со ДКСК',
+  };
+  const DKSK_NOTE_LABELS = {
+    'Plate not found in DKSK registry': 'Ознаката не е пронајдена во регистарот на ДКСК.',
+    'No usable registration plate': 'Нема употреблива регистарска ознака.',
+    'Existing data already complete and compatible': 'Постоечките податоци се целосни и компатибилни.',
+    'DKSK institution is clearly unrelated': 'Институцијата во ДКСК е очигледно неповрзана.',
+  };
   const PLATE_LOOKALIKES = {
     А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H',
     О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
@@ -148,6 +162,17 @@
   function dkskBadge(car) {
     if (!car.dkskConflicts || !car.dkskConflicts.size) return '';
     return ` ${badge('ДКСК', 'warn', 'Регистарот на ДКСК има различен податок за оваа ознака.')}`;
+  }
+
+  function dkskCheckHtml(car) {
+    const checks = [...car.dkskChecks.values()];
+    if (!checks.length) return '';
+    return checks.map(({ status, note }) => {
+      const label = DKSK_STATUS_LABELS[status] || status;
+      const noteText = DKSK_NOTE_LABELS[note] || note;
+      const tone = status === 'plate_not_found' ? 'warn' : 'info';
+      return `${badge(label, tone)}${noteText ? ` <span class="muted">${esc(noteText)}</span>` : ''}`;
+    }).join('<br>');
   }
 
   function renderFlags(flags, max = 6) {
@@ -298,6 +323,7 @@
         dkskModel: clean(row.dksk_model),
         dkskYear: clean(row.dksk_year),
         dkskInstitution: clean(row.dksk_institution),
+        dkskNote: clean(row.dksk_note),
         isRealPlate: PLATE_RE.test(plate),
         isAllVehicles: plate === 'сите возила',
         names: namesFrom(row.user),
@@ -345,6 +371,7 @@
       noLimit: 0,
       noApprover: 0,
       dkskConflicts: new Map(),
+      dkskChecks: new Map(),
     });
 
     for (const rec of records) {
@@ -379,6 +406,10 @@
             year: rec.dkskYear,
             institution: rec.dkskInstitution,
           });
+        }
+        if (rec.dkskStatus && rec.dkskStatus !== 'conflict' && rec.dkskStatus !== 'institution_mismatch') {
+          const key = [rec.dkskStatus, rec.dkskNote].join('|');
+          car.dkskChecks.set(key, { status: rec.dkskStatus, note: rec.dkskNote });
         }
 
         inst.cars.add(rec.plate);
@@ -686,6 +717,7 @@
       const records = byPlate.get(car.plate) || [];
       const names = uniq(records.flatMap((rec) => rec.names));
       const usages = uniq(records.map((rec) => rec.usageCategory || rec.usage));
+      const usageDetails = uniq(records.map((rec) => rec.usage)).filter((value) => !usages.includes(value));
       const limits = uniq(records.map(limitText));
       const flags = institutionCarFlags(car, records);
       const conflicting = car.brands.size > 1 || car.years.size > 1;
@@ -701,7 +733,7 @@
         <td>${vehicleModelHtml(car)}</td>
         <td>${vehicleYears.length ? esc(vehicleYears.join(' / ')) : '<span class="muted">Не е евидентирана</span>'}</td>
         <td>${chips(names, 4)}</td>
-        <td>${chips(usages, 3)}</td>
+        <td>${chips(usages, 3)}${usageDetails.length ? `<div class="muted">${listText(usageDetails, 2)}</div>` : ''}</td>
         <td>${limits.length ? listText(limits, 2) : '<span class="muted">Нема</span>'}</td>
         <td>${renderFlags(flags, 4)}</td>
       </tr>`;
@@ -710,7 +742,7 @@
     const unassignedRows = inst.unassigned.map((rec) => `<tr>
       <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
       <td>${valueOr(rec.func)}</td>
-      <td>${valueOr(rec.usageCategory || rec.usage)} ${rec.isAllVehicles ? badge('сите возила', 'info') : ''}</td>
+      <td>${valueOr(rec.usageCategory || rec.usage)}${rec.usageCategory && rec.usage && rec.usage !== rec.usageCategory ? `<span class="muted"> · ${esc(rec.usage)}</span>` : ''} ${rec.isAllVehicles ? badge('сите возила', 'info') : ''}</td>
       <td>${valueOr(rec.basis)}</td>
     </tr>`).join('');
 
@@ -807,6 +839,8 @@
     const travelOrders = uniq(records.map((rec) => rec.travelOrder));
     const fuelSpend = uniq(records.map((rec) => rec.fuelSpend));
     const privateMonthly = uniq(records.map((rec) => rec.privateMonthly));
+    const restrictions = uniq(records.map((rec) => rec.restrictions));
+    const extraUsages = uniq(records.map((rec) => rec.usage)).filter((value) => !usages.includes(value));
     const flags = carFlags(car);
 
     const notes = [];
@@ -841,7 +875,7 @@
       <td>${valueOr(rec.user, 'Не е евидентиран корисник')}</td>
       <td>${valueOr(rec.func)}</td>
       ${car.institutions.size > 1 ? `<td>${instButton(rec.subject)}</td>` : ''}
-      <td>${valueOr(rec.usageCategory || rec.usage)}</td>
+      <td>${valueOr(rec.usageCategory || rec.usage)}${rec.usageCategory && rec.usage && rec.usage !== rec.usageCategory ? `<span class="muted"> · ${esc(rec.usage)}</span>` : ''}</td>
       <td>${valueOr(rec.basis)}</td>
       <td>${valueOr(rec.approver)}</td>
     </tr>`).join('');
@@ -883,13 +917,16 @@
             <dt>Модел</dt><dd>${listText(models, 4)}</dd>
             <dt>Година</dt><dd>${listText(years, 4)}</dd>
             <dt>Начин на користење</dt><dd>${chips(usages, 5)}</dd>
+            ${extraUsages.length ? `<dt>Опис на користење (извор)</dt><dd>${listText(extraUsages, 3)}</dd>` : ''}
             <dt>Лимит на гориво</dt><dd>${listText(limits, 4)}</dd>
+            <dt>Ограничувања</dt><dd>${listText(restrictions, 3)}</dd>
             <dt>Евиденција за поминати км</dt><dd>${listText(mileage, 3)}</dd>
             <dt>Патен налог</dt><dd>${listText(travelOrders, 3)}</dd>
             <dt>Одобрувач</dt><dd>${listText(approvers, 3)}</dd>
             <dt>Потрошен износ за гориво</dt><dd>${listText(fuelSpend, 2)}</dd>
             <dt>Месечен износ за приватно користење</dt><dd>${listText(privateMonthly, 2)}</dd>
             <dt>Правен основ</dt><dd>${listText(legalBases, 2)}</dd>
+            ${car.dkskChecks.size ? `<dt>ДКСК проверка</dt><dd>${dkskCheckHtml(car)}</dd>` : ''}
           </dl>
         </div>
 
