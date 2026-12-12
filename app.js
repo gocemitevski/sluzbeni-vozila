@@ -1171,33 +1171,30 @@
     const blocks = [];
 
     if (institutions.length) {
-      const shown = institutions.slice(0, 20);
       blocks.push(`<section class="result-section" aria-labelledby="results-institutions">
         <h3 id="results-institutions">Институции <span class="muted">(${num(institutions.length)})</span></h3>
         <div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Пронајдени институции</caption>
             <thead><tr><th scope="col">Институција</th><th scope="col" class="num">Возила</th><th scope="col" class="num">Записи</th></tr></thead>
-            <tbody>${shown.map((inst) => `<tr>
+            <tbody>${institutions.map((inst) => `<tr>
               <td><a class="text-link" href="${institutionHref(inst.name)}"><strong>${esc(inst.name)}</strong></a></td>
               <td class="num">${inst.cars.size}</td>
               <td class="num">${inst.records.length}</td>
             </tr>`).join('')}</tbody>
           </table>
         </div>
-        ${institutions.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(institutions.length, 'институција', 'институции', 'институции')}.</p>` : ''}
       </section>`);
     }
 
     if (cars.length) {
-      const shown = cars.slice(0, 20);
       blocks.push(`<section class="result-section" aria-labelledby="results-cars">
         <h3 id="results-cars">Возила <span class="muted">(${num(cars.length)})</span></h3>
         <div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Пронајдени возила</caption>
             <thead><tr><th scope="col">Регистрација</th><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col">Институција</th><th scope="col" class="num">Корисници</th></tr></thead>
-            <tbody>${shown.map((car) => `<tr>
+            <tbody>${cars.map((car) => `<tr>
               <td>${plateWithDksk(car)}</td>
               <td><span title="${esc(vehicleText(car))}">${vehicleNameHtml(car)}</span></td>
               <td>${vehicleModelHtml(car)}</td>
@@ -1207,19 +1204,17 @@
             </tr>`).join('')}</tbody>
           </table>
         </div>
-        ${cars.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(cars.length, 'возило', 'возила', 'возила')}.</p>` : ''}
       </section>`);
     }
 
     if (drivers.length) {
-      const shown = drivers.slice(0, 20);
       blocks.push(`<section class="result-section" aria-labelledby="results-drivers">
         <h3 id="results-drivers">Корисници <span class="muted">(${num(drivers.length)})</span></h3>
         <div class="table-wrap tall">
           <table class="data-table">
             <caption class="sr-only">Пронајдени корисници</caption>
             <thead><tr><th scope="col">Корисник</th><th scope="col">Функции</th><th scope="col">Институции</th><th scope="col">Возила</th></tr></thead>
-            <tbody>${shown.map((driver) => `<tr>
+            <tbody>${drivers.map((driver) => `<tr>
               <td><strong>${esc(driver.name)}</strong></td>
               <td>${chips([...driver.functions])}</td>
               <td>${[...driver.institutions].slice(0, 2).map((name) => esc(name)).join(' · ')}${driver.institutions.size > 2 ? ` +${driver.institutions.size - 2}` : ''}</td>
@@ -1227,7 +1222,6 @@
             </tr>`).join('')}</tbody>
           </table>
         </div>
-        ${drivers.length > 20 ? `<p class="muted">Прикажани се првите 20 од ${countLabel(drivers.length, 'корисник', 'корисници', 'корисници')}.</p>` : ''}
       </section>`);
     }
 
