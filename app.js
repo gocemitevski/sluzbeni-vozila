@@ -842,12 +842,9 @@
           model: rec.model,
           year: rec.year,
           records: 0,
-          institutions: new Set(),
         });
       }
-      const combo = combos.get(key);
-      combo.records += 1;
-      combo.institutions.add(rec.subject);
+      combos.get(key).records += 1;
     }
     const comboRows = [...combos.values()]
       .sort((a, b) => a.brand.localeCompare(b.brand, 'mk')
@@ -858,7 +855,6 @@
         <td>${valueOr(combo.model, 'Не е евидентиран')}</td>
         <td>${valueOr(combo.year, 'Не е евидентирана')}</td>
         <td class="num">${combo.records}</td>
-        <td class="num">${combo.institutions.size}</td>
       </tr>`).join('');
     const profileSubtitle = combos.size === 1
       ? vehicleText(car)
@@ -936,7 +932,7 @@
         <div class="table-wrap">
           <table class="data-table">
             <caption class="sr-only">Марка, модел и година за регистарската ознака</caption>
-            <thead><tr><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col" class="num">Записи</th><th scope="col" class="num">Институции</th></tr></thead>
+            <thead><tr><th scope="col">Марка</th><th scope="col">Модел</th><th scope="col">Година</th><th scope="col" class="num">Записи</th></tr></thead>
             <tbody>${comboRows}</tbody>
           </table>
         </div>
